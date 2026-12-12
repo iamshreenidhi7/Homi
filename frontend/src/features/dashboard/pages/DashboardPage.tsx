@@ -82,15 +82,16 @@ function WhatsNextCard() {
   const completeChore = useCompleteOccurrence();
   const [leaving, setLeaving] = useState<string | null>(null);
 
-  const complete = (item: WhatsNextItem) => {
-    setLeaving(item.targetId);
+  /** Quick-complete needs the task or chore ID; an item without one (the grocery run) only opens its screen. */
+  const complete = (item: WhatsNextItem, targetId: string) => {
+    setLeaving(targetId);
     const onError = (e: unknown) => {
       setLeaving(null);
       toast.show({ message: errorMessage(e), tone: 'error' });
     };
     window.setTimeout(() => {
-      if (item.quickAction === 'COMPLETE_TASK') completeTask.mutate(item.targetId, { onError, onSettled: () => setLeaving(null) });
-      else completeChore.mutate(item.targetId, { onError, onSettled: () => setLeaving(null) });
+      if (item.quickAction === 'COMPLETE_TASK') completeTask.mutate(targetId, { onError, onSettled: () => setLeaving(null) });
+      else completeChore.mutate(targetId, { onError, onSettled: () => setLeaving(null) });
     }, 200);
   };
 
@@ -109,7 +110,7 @@ function WhatsNextCard() {
       ) : (
         <ol className={styles.list} aria-live="polite">
           {next.data.map((item) => (
-            <li key={`${item.kind}-${item.targetId}`} className={`${styles.nextRow} ${leaving === item.targetId ? styles.leaving : ''}`}>
+            <li key={`${item.kind}-${item.targetId ?? item.rank}`} className={`${styles.nextRow} ${leaving === item.targetId ? styles.leaving : ''}`}>
               <span className={styles.rank} aria-hidden>
                 {item.rank}
               </span>
@@ -119,12 +120,16 @@ function WhatsNextCard() {
                 </Link>
                 <span className={`${styles.reason} ${styles[item.reasonSeverity]}`}>{item.reason}</span>
               </span>
-              {item.quickAction === 'OPEN' ? (
+              {item.quickAction === 'OPEN' || !item.targetId ? (
                 <LinkButton variant="ghost" size="sm" to={item.targetPath}>
                   Open
                 </LinkButton>
               ) : (
-                <Checkbox checked={leaving === item.targetId} label={`Mark ${item.title} as done`} onChange={(c) => c && complete(item)} />
+                <Checkbox
+                  checked={leaving === item.targetId}
+                  label={`Mark ${item.title} as done`}
+                  onChange={(c) => c && item.targetId && complete(item, item.targetId)}
+                />
               )}
             </li>
           ))}

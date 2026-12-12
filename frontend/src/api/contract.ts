@@ -3,9 +3,10 @@
  *
  * AGENTS.md §6.1: API types come from `src/api/generated/schema.ts` (`npm run generate:api`, never edited by hand).
  * - Modules whose backend follows the contract conventions (common, accounts, household, tasks, homecare,
- *   notifications: backend `ContractConventions`) are re-exported from the generated schema below.
- * - The other modules' schemas are still generated with every field optional and some names differ from API.md
- *   (`PantryItemResponse` for `PantryItem`). Until their backend owners annotate them, those types stay written
+ *   notifications, wardrobe, devices, intelligence: backend `ContractConventions`) are re-exported from the
+ *   generated schema below.
+ * - The kitchen modules (pantry, recipes, shopping) are still generated with every field optional and some names
+ *   differ from API.md (`PantryItemResponse` for `PantryItem`). Until they are annotated, those types stay written
  *   from API.md here, and `contract.check.ts` fails the type check if a field is added, removed or renamed on
  *   either side.
  */
@@ -30,8 +31,7 @@ export type ClothingColour = S['CreateItemRequest']['colour'];
 export type Occasion = S['OutfitRequest']['occasion'];
 export type Season = NonNullable<S['CreateItemRequest']['seasons']>[number];
 export type DeviceType = S['CreateDeviceRequest']['type'];
-/** Not in the generated schema: RuleSettingResponse.ruleId is a plain string. */
-export type RuleId = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R7' | 'R8' | 'R9' | 'R10' | 'R11';
+export type RuleId = S['RuleSetting']['ruleId'];
 export type NotificationType = S['Notification']['type'];
 export type Weekday = NonNullable<S['Recurrence']['weekdays']>[number];
 export type ErrorCode = S['ProblemDetails']['code'];
@@ -278,18 +278,8 @@ export interface ShoppingItem {
 }
 
 // ---- §7.7 Wardrobe, devices, intelligence, notifications ----
-export interface ClothingItem {
-  id: string;
-  name: string | null;
-  category: ClothingCategory;
-  colour: ClothingColour;
-  occasions: Occasion[];
-  seasons: Season[];
-  photoUrl: string | null;
-  thumbnailUrl: string | null;
-  lastWornOn: LocalDate | null;
-  createdAt: Instant;
-}
+export type ClothingItem = S['ClothingItem'];
+/** Body of POST /wardrobe/items and PATCH /wardrobe/items/{id}. `name: null` clears the name on PATCH. */
 export interface ClothingWrite {
   name?: string | null;
   category: ClothingCategory;
@@ -297,83 +287,20 @@ export interface ClothingWrite {
   occasions: Occasion[];
   seasons: Season[];
 }
-export interface OutfitSuggestion {
-  items: ClothingItem[];
-  occasion: Occasion;
-  score: number;
-  reason: string;
-}
-export interface Outfit {
-  id: string;
-  items: ClothingItem[];
-  occasion: Occasion;
-  saved: boolean;
-  lastWornOn: LocalDate | null;
-  createdAt: Instant;
-}
-export interface OutfitSuggestionsResponse {
-  suggestions: OutfitSuggestion[];
-  missingCategories: ClothingCategory[];
-  weather: { condition: string; temperatureC: number; source: string } | null;
-}
-export interface Device {
-  id: string;
-  name: string;
-  type: DeviceType;
-  room: string;
-  isOn: boolean;
-  lastChangedAt: Instant | null;
-  lastChangedBy: UserRef | null;
-  simulated: boolean;
-}
-export interface DeviceSchedule {
-  id: string;
-  turnOn: boolean;
-  timeOfDay: LocalTime;
-  weekdays: Weekday[];
-  active: boolean;
-  nextRunAt: Instant | null;
-}
-export interface DeviceLogEntry {
-  isOn: boolean;
-  source: 'USER' | 'SCHEDULE';
-  user: UserRef | null;
-  createdAt: Instant;
-}
-export type WhatsNextKind = 'TASK' | 'STEP' | 'CHORE' | 'EXPIRING_ITEM' | 'GROCERY_RUN';
-export type Severity = 'DANGER' | 'ATTENTION' | 'INFO';
-export interface WhatsNextItem {
-  rank: number;
-  kind: WhatsNextKind;
-  title: string;
-  reason: string;
-  reasonSeverity: Severity;
-  targetId: string;
-  targetPath: string;
-  quickAction: 'COMPLETE_TASK' | 'COMPLETE_CHORE' | 'OPEN';
-}
-export interface BriefingItem {
-  id: string;
-  title: string;
-  dueTime: LocalTime | null;
-}
-export interface Briefing {
-  date: LocalDate;
-  generatedAt: Instant;
-  tasksToday: { count: number; items: BriefingItem[] };
-  choresToday: { count: number; items: BriefingItem[] };
-  expiringSoon: { pantryItemId: string; name: string; expiryDate: LocalDate }[];
-  lowStockCount: number;
-  mealSuggestion: RecipeCard | null;
-  outfitSuggestion: OutfitSuggestion | null;
-  missedYesterday: ChoreOccurrence[];
-}
-export interface RuleSetting {
-  ruleId: RuleId;
-  name: string;
-  description: string;
-  enabled: boolean;
-}
+export type OutfitSuggestion = S['OutfitSuggestion'];
+export type Outfit = S['Outfit'];
+export type OutfitSuggestionsResponse = S['OutfitSuggestionsResponse'];
+export type Device = S['Device'];
+export type DeviceSchedule = S['DeviceSchedule'];
+export type DeviceLogEntry = S['DeviceLogEntry'];
+export type WhatsNextKind = S['WhatsNextItem']['kind'];
+export type Severity = S['WhatsNextItem']['reasonSeverity'];
+/** `targetId` is null for an item that points at a whole screen (the grocery run). */
+export type WhatsNextItem = S['WhatsNextItem'];
+export type BriefingItem = S['BriefingItem'];
+/** The meal suggestion is a kitchen RecipeCard, which is still written by hand above (see the header). */
+export type Briefing = Omit<S['Briefing'], 'mealSuggestion'> & { mealSuggestion: RecipeCard | null };
+export type RuleSetting = S['RuleSetting'];
 /** `body` and `targetPath` may be null (a notification with nowhere to go). */
 export type AppNotification = S['Notification'];
 export type NotificationSettings = S['NotificationSettings'];

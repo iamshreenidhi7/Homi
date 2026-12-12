@@ -7,19 +7,12 @@
  */
 import type { components } from './generated/schema';
 import type {
-  ClothingItem,
   ClothingWrite,
   DeductionLine,
   DeductionPreview,
-  Device,
-  DeviceLogEntry,
-  DeviceSchedule,
   IngredientAvailability,
   IngredientRef,
   MealPlan,
-  Outfit,
-  OutfitSuggestion,
-  OutfitSuggestionsResponse,
   PantryBatch,
   PantryItem,
   PantryLogEntry,
@@ -27,11 +20,7 @@ import type {
   RecipeCard,
   RecipeIngredient,
   RecipeWrite,
-  RuleSetting,
   ShoppingItem,
-  WhatsNextItem,
-  Briefing,
-  BriefingItem,
   Ingredient,
   ChoreWrite,
   TaskWrite,
@@ -62,27 +51,16 @@ type FieldChecks = {
   DeductionPreview: SameFields<DeductionPreview, S['DeductionPreviewResponse']>;
   ShoppingItem: SameFields<ShoppingItem, S['ShoppingItemResponse']>;
   ShoppingSource: SameFields<ShoppingItem['sources'][number], S['SourceResponse']>;
-  ClothingItem: SameFields<ClothingItem, S['ClothingItemView']>;
-  Outfit: SameFields<Outfit, S['OutfitView']>;
-  OutfitSuggestion: SameFields<OutfitSuggestion, S['OutfitSuggestionView']>;
-  OutfitSuggestionsResponse: SameFields<OutfitSuggestionsResponse, S['SuggestionsResponse']>;
-  Device: SameFields<Device, S['DeviceResponse']>;
-  DeviceSchedule: SameFields<DeviceSchedule, S['ScheduleResponse']>;
-  DeviceLogEntry: SameFields<DeviceLogEntry, S['LogEntryView']>;
-  WhatsNextItem: SameFields<WhatsNextItem, S['WhatsNextItemResponse']>;
-  Briefing: SameFields<Briefing, S['BriefingResponse']>;
-  BriefingItem: SameFields<BriefingItem, S['SectionItemResponse']>;
-  RuleSetting: SameFields<RuleSetting, S['RuleSettingResponse']>;
 };
 
 type RequestChecks = {
   TaskCreate: Accepts<Omit<TaskWrite, 'version'>, S['CreateTaskRequest']>;
   ChoreCreate: Accepts<Omit<ChoreWrite, 'version'>, S['CreateChoreRequest']>;
   // The frontend sends `null` for an empty description or name, which clears it on PATCH (API.md §2.3, "null =
-  // clear"). The spec does not mark them nullable yet because recipes and wardrobe have not opted into the contract
-  // conventions, so these two fields are compared without null.
+  // clear"). The create schemas do not accept null, so it is compared without; the wardrobe PATCH schema does.
   RecipeCreate: Accepts<Omit<RecipeWrite, 'version' | 'description'> & { description?: string }, S['CreateRecipeRequest']>;
   ClothingCreate: Accepts<Omit<ClothingWrite, 'name'> & { name?: string }, S['CreateItemRequest']>;
+  ClothingUpdate: Accepts<Partial<ClothingWrite>, S['UpdateClothingItemRequest']>;
 };
 
 type AllTrue<T> = { [K in keyof T]: T[K] extends true ? true : T[K] };

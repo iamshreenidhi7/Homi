@@ -1160,35 +1160,39 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        ClothingItemView: {
+        ClothingItem: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            category?: string;
-            colour?: string;
-            occasions?: string[];
-            seasons?: string[];
-            photoUrl?: string;
-            thumbnailUrl?: string;
+            id: string;
+            name: string | null;
+            /** @enum {string} */
+            category: "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
+            /** @enum {string} */
+            colour: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE";
+            occasions: ("COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM")[];
+            seasons: ("SUMMER" | "MONSOON" | "WINTER" | "ALL")[];
+            photoUrl: string | null;
+            thumbnailUrl: string | null;
             /** Format: date */
-            lastWornOn?: string;
+            lastWornOn: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
         };
-        PhotoResponse: {
+        ClothingItemPhotoResponse: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
-            category?: string;
-            colour?: string;
-            occasions?: string[];
-            seasons?: string[];
-            photoUrl?: string;
-            thumbnailUrl?: string;
+            id: string;
+            name: string | null;
+            /** @enum {string} */
+            category: "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
+            /** @enum {string} */
+            colour: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE";
+            occasions: ("COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM")[];
+            seasons: ("SUMMER" | "MONSOON" | "WINTER" | "ALL")[];
+            photoUrl: string | null;
+            thumbnailUrl: string | null;
             /** Format: date */
-            lastWornOn?: string;
+            lastWornOn: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
             warnings?: components["schemas"]["Warning"][];
         };
         Warning: {
@@ -1224,7 +1228,7 @@ export interface components {
             isCustom: boolean;
         };
         CreateItemRequest: {
-            name?: string;
+            name?: string | null;
             /** @enum {string} */
             category: "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string} */
@@ -1559,22 +1563,23 @@ export interface components {
             /** @enum {string} */
             occasion: "COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM";
         };
-        ActionResultOutfitView: {
-            data: components["schemas"]["OutfitView"];
+        ActionResultOutfit: {
+            data: components["schemas"]["Outfit"];
             linkedChanges: components["schemas"]["LinkedChanges"] | null;
             suggestions: components["schemas"]["Suggestion"][];
             warnings: components["schemas"]["Warning"][];
         };
-        OutfitView: {
+        Outfit: {
             /** Format: uuid */
-            id?: string;
-            items?: components["schemas"]["ClothingItemView"][];
-            occasion?: string;
-            saved?: boolean;
+            id: string;
+            items: components["schemas"]["ClothingItem"][];
+            /** @enum {string} */
+            occasion: "COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM";
+            saved: boolean;
             /** Format: date */
-            lastWornOn?: string;
+            lastWornOn: string | null;
             /** Format: date-time */
-            createdAt?: string;
+            createdAt: string;
         };
         CookConfirmationRequest: {
             deductions: components["schemas"]["DeductionDto"][];
@@ -1649,37 +1654,37 @@ export interface components {
             type: "LIGHT" | "PLUG" | "FAN" | "AC" | "ROBOT_VACUUM" | "WASHING_MACHINE";
             room: string;
         };
-        DeviceResponse: {
+        Device: {
             /** Format: uuid */
-            id?: string;
-            name?: string;
+            id: string;
+            name: string;
             /** @enum {string} */
-            type?: "LIGHT" | "PLUG" | "FAN" | "AC" | "ROBOT_VACUUM" | "WASHING_MACHINE";
-            room?: string;
-            isOn?: boolean;
+            type: "LIGHT" | "PLUG" | "FAN" | "AC" | "ROBOT_VACUUM" | "WASHING_MACHINE";
+            room: string;
+            isOn: boolean;
             /** Format: date-time */
-            lastChangedAt?: string;
-            lastChangedBy?: components["schemas"]["UserRef"];
-            simulated?: boolean;
+            lastChangedAt: string | null;
+            lastChangedBy: components["schemas"]["UserRef"] | null;
+            simulated: boolean;
         };
-        StateRequest: {
+        DeviceStateRequest: {
             isOn: boolean;
         };
-        ScheduleRequest: {
+        DeviceScheduleRequest: {
             turnOn?: boolean;
             timeOfDay?: string;
             weekdays?: ("MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN")[];
             active?: boolean;
         };
-        ScheduleResponse: {
+        DeviceSchedule: {
             /** Format: uuid */
-            id?: string;
-            turnOn?: boolean;
-            timeOfDay?: string;
-            weekdays?: ("MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN")[];
-            active?: boolean;
+            id: string;
+            turnOn: boolean;
+            timeOfDay: string;
+            weekdays: ("MON" | "TUE" | "WED" | "THU" | "FRI" | "SAT" | "SUN")[];
+            active: boolean;
             /** Format: date-time */
-            nextRunAt?: string;
+            nextRunAt: string | null;
         };
         CreateChoreRequest: {
             title: string;
@@ -1773,8 +1778,8 @@ export interface components {
             email: string;
             password: string;
         };
-        UpdateItemRequest: {
-            name?: string;
+        UpdateClothingItemRequest: {
+            name?: string | null;
             /** @enum {string} */
             category?: "TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string} */
@@ -1798,6 +1803,10 @@ export interface components {
             version: number;
             /** @enum {string} */
             scope?: "THIS" | "FUTURE";
+        };
+        UpdateItemRequest: {
+            quantity?: components["schemas"]["QuantityDto"];
+            bought?: boolean;
         };
         UpdateRecipeRequest: {
             /** Format: int32 */
@@ -1854,20 +1863,23 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
-        WhatsNextItemResponse: {
+        WhatsNextItem: {
             /** Format: int32 */
-            rank?: number;
-            kind?: string;
-            title?: string;
-            reason?: string;
-            reasonSeverity?: string;
+            rank: number;
+            /** @enum {string} */
+            kind: "TASK" | "STEP" | "CHORE" | "EXPIRING_ITEM" | "GROCERY_RUN";
+            title: string;
+            reason: string;
+            /** @enum {string} */
+            reasonSeverity: "DANGER" | "ATTENTION" | "INFO";
             /** Format: uuid */
-            targetId?: string;
-            targetPath?: string;
-            quickAction?: string;
+            targetId: string | null;
+            targetPath: string;
+            /** @enum {string} */
+            quickAction: "COMPLETE_TASK" | "COMPLETE_CHORE" | "OPEN";
         };
-        PageResponseClothingItemView: {
-            items: components["schemas"]["ClothingItemView"][];
+        PageResponseClothingItem: {
+            items: components["schemas"]["ClothingItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -1964,20 +1976,27 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
-        OutfitSuggestionView: {
-            items?: components["schemas"]["ClothingItemView"][];
-            occasion?: string;
+        OutfitSuggestion: {
+            items: components["schemas"]["ClothingItem"][];
+            /** @enum {string} */
+            occasion: "COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM";
             /** Format: int32 */
-            score?: number;
-            reason?: string;
+            score: number;
+            reason: string;
         };
-        SuggestionsResponse: {
-            suggestions?: components["schemas"]["OutfitSuggestionView"][];
-            missingCategories?: string[];
-            weather?: Record<string, never>;
+        OutfitSuggestionsResponse: {
+            suggestions: components["schemas"]["OutfitSuggestion"][];
+            missingCategories: ("TOP" | "BOTTOM" | "DRESS" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY")[];
+            weather: components["schemas"]["OutfitWeather"] | null;
         };
-        PageResponseOutfitView: {
-            items: components["schemas"]["OutfitView"][];
+        OutfitWeather: {
+            condition: string;
+            /** Format: int32 */
+            temperatureC: number;
+            source: string;
+        };
+        PageResponseOutfit: {
+            items: components["schemas"]["Outfit"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -2048,22 +2067,23 @@ export interface components {
             mealPlanId?: string;
             lines?: components["schemas"]["DeductionLineResponse"][];
         };
-        RuleSettingResponse: {
-            ruleId?: string;
-            name?: string;
-            description?: string;
-            enabled?: boolean;
-        };
-        LogEntryView: {
-            isOn?: boolean;
+        RuleSetting: {
             /** @enum {string} */
-            source?: "USER" | "SCHEDULE";
-            user?: components["schemas"]["UserRef"];
-            /** Format: date-time */
-            createdAt?: string;
+            ruleId: "R1" | "R2" | "R3" | "R4" | "R5" | "R6" | "R7" | "R8" | "R9" | "R10" | "R11";
+            name: string;
+            description: string;
+            enabled: boolean;
         };
-        PageResponseLogEntryView: {
-            items: components["schemas"]["LogEntryView"][];
+        DeviceLogEntry: {
+            isOn: boolean;
+            /** @enum {string} */
+            source: "USER" | "SCHEDULE";
+            user: components["schemas"]["UserRef"] | null;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        PageResponseDeviceLogEntry: {
+            items: components["schemas"]["DeviceLogEntry"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -2095,37 +2115,48 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
-        BriefingResponse: {
+        Briefing: {
             /** Format: date */
-            date?: string;
+            date: string;
             /** Format: date-time */
-            generatedAt?: string;
-            tasksToday?: components["schemas"]["SectionResponse"];
-            choresToday?: components["schemas"]["SectionResponse"];
-            expiringSoon?: components["schemas"]["ExpiringItem"][];
+            generatedAt: string;
+            tasksToday: components["schemas"]["BriefingSection"];
+            choresToday: components["schemas"]["BriefingSection"];
+            expiringSoon: components["schemas"]["BriefingExpiringItem"][];
             /** Format: int32 */
-            lowStockCount?: number;
-            mealSuggestion?: components["schemas"]["RecipeCard"];
-            outfitSuggestion?: components["schemas"]["OutfitSuggestionView"];
-            missedYesterday?: components["schemas"]["MissedChoreResponse"][];
+            lowStockCount: number;
+            mealSuggestion: components["schemas"]["RecipeCard"] | null;
+            outfitSuggestion: components["schemas"]["OutfitSuggestion"] | null;
+            missedYesterday: components["schemas"]["MissedChore"][];
         };
-        ExpiringItem: {
+        BriefingExpiringItem: {
             /** Format: uuid */
-            pantryItemId?: string;
-            name?: string;
+            pantryItemId: string;
+            name: string;
             /** Format: date */
-            expiryDate?: string;
+            expiryDate: string;
         };
-        MissedChoreResponse: {
+        BriefingItem: {
             /** Format: uuid */
-            id?: string;
+            id: string;
+            title: string;
+            dueTime: string | null;
+        };
+        BriefingSection: {
+            /** Format: int32 */
+            count: number;
+            items: components["schemas"]["BriefingItem"][];
+        };
+        MissedChore: {
             /** Format: uuid */
-            choreId?: string;
-            title?: string;
+            id: string;
+            /** Format: uuid */
+            choreId: string;
+            title: string;
             /** Format: date */
-            dueDate?: string;
-            dueTime?: string;
-            status?: string;
+            dueDate: string;
+            dueTime: string | null;
+            status: string;
         };
         RecipeCard: {
             /** Format: uuid */
@@ -2153,17 +2184,6 @@ export interface components {
             availableCount?: number;
             /** Format: int32 */
             requiredCount?: number;
-        };
-        SectionItemResponse: {
-            /** Format: uuid */
-            id?: string;
-            title?: string;
-            dueTime?: string;
-        };
-        SectionResponse: {
-            /** Format: int32 */
-            count?: number;
-            items?: components["schemas"]["SectionItemResponse"][];
         };
         DeleteHouseholdRequest: {
             confirmName: string;
@@ -2221,7 +2241,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PhotoResponse"];
+                    "*/*": components["schemas"]["ClothingItemPhotoResponse"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -2252,7 +2272,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ClothingItemView"];
+                    "*/*": components["schemas"]["ClothingItem"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -2469,7 +2489,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseClothingItemView"];
+                    "*/*": components["schemas"]["PageResponseClothingItem"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -2502,7 +2522,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ClothingItemView"];
+                    "*/*": components["schemas"]["ClothingItem"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3175,7 +3195,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ActionResultOutfitView"];
+                    "*/*": components["schemas"]["ActionResultOutfit"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3207,7 +3227,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseOutfitView"];
+                    "*/*": components["schemas"]["PageResponseOutfit"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3240,7 +3260,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["OutfitView"];
+                    "*/*": components["schemas"]["Outfit"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3611,7 +3631,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DeviceResponse"][];
+                    "*/*": components["schemas"]["Device"][];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3644,7 +3664,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DeviceResponse"];
+                    "*/*": components["schemas"]["Device"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3669,7 +3689,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["StateRequest"];
+                "application/json": components["schemas"]["DeviceStateRequest"];
             };
         };
         responses: {
@@ -3679,7 +3699,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DeviceResponse"];
+                    "*/*": components["schemas"]["Device"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3710,7 +3730,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ScheduleResponse"][];
+                    "*/*": components["schemas"]["DeviceSchedule"][];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -3735,7 +3755,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ScheduleRequest"];
+                "application/json": components["schemas"]["DeviceScheduleRequest"];
             };
         };
         responses: {
@@ -3745,7 +3765,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ScheduleResponse"];
+                    "*/*": components["schemas"]["DeviceSchedule"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -4150,7 +4170,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateItemRequest"];
+                "application/json": components["schemas"]["UpdateClothingItemRequest"];
             };
         };
         responses: {
@@ -4160,7 +4180,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ClothingItemView"];
+                    "*/*": components["schemas"]["ClothingItem"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -4734,7 +4754,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DeviceResponse"];
+                    "*/*": components["schemas"]["Device"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -4788,7 +4808,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ScheduleRequest"];
+                "application/json": components["schemas"]["DeviceScheduleRequest"];
             };
         };
         responses: {
@@ -4798,7 +4818,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ScheduleResponse"];
+                    "*/*": components["schemas"]["DeviceSchedule"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -4922,7 +4942,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["WhatsNextItemResponse"][];
+                    "*/*": components["schemas"]["WhatsNextItem"][];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -5079,7 +5099,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["SuggestionsResponse"];
+                    "*/*": components["schemas"]["OutfitSuggestionsResponse"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -5234,7 +5254,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["RuleSettingResponse"][];
+                    "*/*": components["schemas"]["RuleSetting"][];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -5268,7 +5288,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageResponseLogEntryView"];
+                    "*/*": components["schemas"]["PageResponseDeviceLogEntry"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
@@ -5365,7 +5385,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["BriefingResponse"];
+                    "*/*": components["schemas"]["Briefing"];
                 };
             };
             /** @description Error (Problem Details, API.md §5.2) */
