@@ -799,7 +799,7 @@ Design mobile-first at 360 px. Every screen must work from 360 px to 1440 px and
 | Wardrobe grid | 3 columns | 4 columns | 6 columns |
 | Outfit cards | 1 column, swipeable carousel with dots and visible next-card edge | 2 columns | 3 columns |
 | Device grid | 2 columns | 3 columns | 4 columns |
-| Dashboard | Single column, stacked | 2 columns | 2 columns: main (What's Next, briefing) + side (expiring, low stock, meal) |
+| Dashboard | Single column, stacked | Calendar and clock stacked, then 2 columns | 2 columns: main (calendar, What's Next, to-do list, briefing) + side (time and weather, recipe, outfit, kitchen) |
 | Recipe detail | Stacked: image, meta, ingredients, steps | Same | 2 columns: image + ingredients (sticky, left) and steps (right) |
 | Tooltips | Shown on tap of an info icon | Hover and focus | Hover and focus |
 
@@ -954,15 +954,18 @@ Layouts are described from top to bottom on mobile; desktop differences are note
 Mobile, top to bottom:
 
 1. Page header (Section 7.22): greeting as the title ("Good evening, Sanjith"), date below; notifications bell on the right.
-2. **What's Next** card (Section 7.16), always first.
-3. **Morning briefing** card (Section 7.17) when available that day.
-4. **Today** summary card: progress text "3 of 7 done" and the next 3 upcoming tasks or chores, "Open My Day" ghost link.
-5. **Kitchen** card: expiring items (max 3 rows with badges), low-stock count, one meal suggestion row with match meter, "Open Kitchen" link.
-6. **Outfit** card (only if the wardrobe has items): today's suggested outfit thumbnails and "See outfits".
+2. **Calendar** card: date strip (Section 7.21) and a line-up of up to 4 tasks and chores for the chosen day, by time; "Open My Day" ghost link opens that day.
+3. **Time and weather** card: the current time, today's forecast for the user's city with one practical tip, the sun's path from midnight to midnight with sunrise and sunset, a marker for now, a dot for each timed task or chore, and the next one due. Without a city it shows the time and "Set city". The path uses ink and neutrals; a finished item's dot is green.
+4. **What's Next** card (Section 7.16).
+5. **To-do list** card: progress text "3 of 7 done" with a bar, tickable rows (max 6; overdue first, then by time), a collapsed **Completed** group, and "Add task".
+6. **Morning briefing** card (Section 7.17) when available that day.
+7. **Recipe for the day** card: today's planned meal, else a recipe that suits the pantry and changes daily; photo, match meter and "View recipe".
+8. **Outfit for the day** card: the best outfit for today's usual occasion and the forecast, with "See outfits".
+9. **Kitchen** card: expiring items (max 3 rows with badges), low-stock count, "Open Kitchen" link.
 
-Desktop: two columns. Left (wider, 7 of 12): What's Next, Morning briefing, Today. Right (5 of 12): Kitchen, Outfit.
+Desktop: two columns (7 and 5 of 12). First row: Calendar, Time and weather. Below, left: What's Next, To-do list, Morning briefing; right: Recipe, Outfit, Kitchen.
 
-Rules: cards with nothing to show are hidden (except What's Next). No charts.
+Rules: the briefing and Kitchen are hidden when they have nothing to show; the other cards say so in one line. No charts of statistics.
 
 ### 15.3 S8 My Day
 

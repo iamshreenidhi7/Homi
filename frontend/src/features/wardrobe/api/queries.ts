@@ -11,8 +11,6 @@ import type {
   Outfit,
   OutfitOptionsRequest,
   OutfitOptionsResponse,
-  OutfitSuggestionsResponse,
-  Season,
   Trip,
   TripSummary,
   TripUpdate,
@@ -36,7 +34,6 @@ export const wardrobeKeys = {
 };
 export const outfitKeys = {
   all: [QUERY_ROOTS.outfits] as const,
-  suggestions: (occasion: Occasion, season: Season | null, shuffle: number) => [QUERY_ROOTS.outfits, 'suggestions', occasion, season, shuffle] as const,
   options: (request: OutfitOptionsRequest) => [QUERY_ROOTS.outfits, 'options', request] as const,
   saved: () => [QUERY_ROOTS.outfits, 'saved'] as const,
 };
@@ -101,14 +98,6 @@ export function useUploadPhoto() {
 export function useRemovePhoto() {
   const invalidate = useInvalidateWardrobe();
   return useMutation({ mutationFn: (id: string) => api.delete<ClothingItem>(`/wardrobe/items/${id}/photo`), onSuccess: invalidate });
-}
-
-export function useOutfitSuggestions(occasion: Occasion, season: Season | null, shuffle: number) {
-  return useQuery({
-    queryKey: outfitKeys.suggestions(occasion, season, shuffle),
-    queryFn: () => api.get<OutfitSuggestionsResponse>('/outfits/suggestions', { occasion, season: season ?? undefined, shuffle }),
-    placeholderData: keepPreviousData,
-  });
 }
 
 export function useWearOutfit() {

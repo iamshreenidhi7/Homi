@@ -1,24 +1,29 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { CalendarCheck, ChefHat, ChevronRight, CircleAlert, CircleCheck, House, ListChecks, PackageMinus, Shirt, TriangleAlert, type LucideIcon } from 'lucide-react';
+import { ChefHat, ChevronRight, CircleAlert, CircleCheck, House, ListChecks, PackageMinus, Shirt, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { Briefing, PantryItem, WhatsNextItem } from '@/api/contract';
-import { Card, Checkbox, EmptyState, InlineError, LinkButton, MatchMeter, PageHeader, SkeletonBlock, SkeletonRows, StatusText } from '@/design-system';
+import { Card, Checkbox, EmptyState, InlineError, LinkButton, PageHeader, SkeletonRows, StatusText } from '@/design-system';
 import { page } from '@/app/layout/page';
 import { useTimezone, useToday } from '@/app/hooks/useToday';
 import { useMe } from '@/app/providers/AuthProvider';
-import { useChoreOccurrences, useChores, useToggleChore } from '@/features/homecare';
+import { useChores, useToggleChore } from '@/features/homecare';
 import { NotificationBell } from '@/features/notifications';
 import { usePantryItems } from '@/features/pantry';
-import { CookedConfirmationSheet, useRecipes } from '@/features/recipes';
+import { CookedConfirmationSheet } from '@/features/recipes';
 import { useDayTasks, useToggleTask } from '@/features/tasks';
-import { ClothingPhoto, useClothes, useOutfitSuggestions } from '@/features/wardrobe';
+import { ClothingPhoto, useClothes } from '@/features/wardrobe';
 import { daysBetween, formatLongDate, greetingFor, nowTime } from '@/lib/format/dates';
-import { firstName, MEAL_TYPE_LABELS } from '@/lib/format/labels';
-import { formatTime } from '@/lib/format/time';
+import { firstName } from '@/lib/format/labels';
 import { useBriefing, useWhatsNext } from '../api/queries';
+import { DashCard } from '../components/DashCard';
+import { DayCalendarCard } from '../components/DayCalendarCard';
+import { OutfitOfTheDayCard } from '../components/OutfitOfTheDayCard';
+import { RecipeOfTheDayCard } from '../components/RecipeOfTheDayCard';
+import { TimeWeatherCard } from '../components/TimeWeatherCard';
+import { TodoCard } from '../components/TodoCard';
 import styles from '../components/dashboard.module.css';
 
-/** S6 Home dashboard (DESIGN §15.2). Cards with nothing to show are hidden, except What's Next. */
+/** S6 Home dashboard (DESIGN §15.2). The briefing and Kitchen are hidden when they have nothing to show. */
 export function DashboardPage() {
   const me = useMe();
   const today = useToday();
@@ -31,16 +36,21 @@ export function DashboardPage() {
         subtitle={formatLongDate(today)}
         actions={<NotificationBell />}
       />
+      <div className={styles.top}>
+        <DayCalendarCard />
+        <TimeWeatherCard />
+      </div>
       <WelcomeCard />
       <div className={styles.layout}>
         <div className={styles.column}>
           <WhatsNextCard />
+          <TodoCard />
           <BriefingCard />
-          <TodayCard />
         </div>
         <div className={styles.column}>
+          <RecipeOfTheDayCard />
+          <OutfitOfTheDayCard />
           <KitchenCard />
-          <OutfitCard />
         </div>
       </div>
     </div>
@@ -71,26 +81,6 @@ function WelcomeCard() {
         />
       </Card>
     </div>
-  );
-}
-
-function DashCard({ id, title, link, children }: { id: string; title: string; link?: { to: string; label: string }; children: ReactNode }) {
-  return (
-    <Card as="section" aria-labelledby={id}>
-      <div className={styles.card}>
-        <div className={styles.cardHead}>
-          <h2 id={id} className="t-h3">
-            {title}
-          </h2>
-          {link ? (
-            <LinkButton variant="ghost" size="sm" to={link.to}>
-              {link.label}
-            </LinkButton>
-          ) : null}
-        </div>
-        {children}
-      </div>
-    </Card>
   );
 }
 
@@ -243,65 +233,6 @@ function BriefingCard() {
   );
 }
 
-/** Today summary: "3 of 7 done" and the next 3 open tasks or chores. */
-function TodayCard() {
-  const today = useToday();
-  const tasks = useDayTasks(today);
-  const chores = useChoreOccurrences({ from: today, to: today, assignee: ['me'] });
-  if (tasks.isPending || chores.isPending)
-    return (
-      <DashCard id="today-h" title="Today">
-        <SkeletonRows count={3} />
-      </DashCard>
-    );
-  if (tasks.error || chores.error)
-    return (
-      <DashCard id="today-h" title="Today">
-        <InlineError
-          message="Couldn't load today."
-          onRetry={() => {
-            void tasks.refetch();
-            void chores.refetch();
-          }}
-        />
-      </DashCard>
-    );
-  const items = [
-    ...tasks.data.filter((t) => t.dueDate === today).map((t) => ({ id: t.id, title: t.title, time: t.dueTime, done: t.status === 'DONE', to: `/day/task/${t.id}` })),
-    ...chores.data.map((c) => ({ id: c.id, title: c.title, time: c.dueTime, done: c.status === 'DONE', to: '/homecare' })),
-  ];
-  if (!items.length) return null;
-  const done = items.filter((i) => i.done).length;
-  const upcoming = items
-    .filter((i) => !i.done)
-    .sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'))
-    .slice(0, 3);
-  return (
-    <DashCard id="today-h" title="Today" link={{ to: '/day', label: 'Open My Day' }}>
-      <p className="t-body" style={{ margin: 0 }}>
-        <span className="t-strong">
-          {done} of {items.length}
-        </span>{' '}
-        done
-      </p>
-      {upcoming.length ? (
-        <div className={styles.list}>
-          {upcoming.map((i) => (
-            <SummaryRow key={i.id} to={i.to} icon={CalendarCheck}>
-              {i.title}
-              {i.time ? <span className="t-secondary"> · {formatTime(i.time)}</span> : null}
-            </SummaryRow>
-          ))}
-        </div>
-      ) : (
-        <p className="t-small t-secondary" style={{ margin: 0 }}>
-          Everything for today is done.
-        </p>
-      )}
-    </DashCard>
-  );
-}
-
 function expiryText(item: PantryItem, today: string) {
   if (!item.nearestExpiryDate) return null;
   const d = daysBetween(today, item.nearestExpiryDate);
@@ -310,19 +241,18 @@ function expiryText(item: PantryItem, today: string) {
   return { text: d === 1 ? 'Expires tomorrow' : `Expires in ${d} days`, tone: 'attention' as const };
 }
 
-/** Kitchen: up to 3 expiring items, low-stock count, one meal idea. */
+/** Kitchen: up to 3 expiring items and the low-stock count. */
 function KitchenCard() {
   const today = useToday();
   const expiring = usePantryItems({ status: ['EXPIRING_SOON', 'EXPIRED'] });
   const low = usePantryItems({ status: ['LOW_STOCK', 'OUT_OF_STOCK'] });
-  const recipes = useRecipes({});
-  if (expiring.isPending || low.isPending || recipes.isPending)
+  if (expiring.isPending || low.isPending)
     return (
       <DashCard id="kitchen-h" title="Kitchen">
         <SkeletonRows count={3} />
       </DashCard>
     );
-  const failed = [expiring, low, recipes].filter((q) => q.error && !q.data);
+  const failed = [expiring, low].filter((q) => q.error && !q.data);
   if (failed.length)
     return (
       <DashCard id="kitchen-h" title="Kitchen">
@@ -331,8 +261,7 @@ function KitchenCard() {
     );
   const exp = (expiring.data?.items ?? []).slice().sort((a, b) => (a.nearestExpiryDate ?? '').localeCompare(b.nearestExpiryDate ?? '')).slice(0, 3);
   const lowCount = low.data?.totalItems ?? 0;
-  const meal = (recipes.data?.items ?? []).find((r) => !r.missingEssential.length);
-  if (!exp.length && !lowCount && !meal) return null;
+  if (!exp.length && !lowCount) return null;
   return (
     <DashCard id="kitchen-h" title="Kitchen" link={{ to: '/kitchen', label: 'Open Kitchen' }}>
       <div className={styles.list}>
@@ -355,52 +284,7 @@ function KitchenCard() {
             {plural(lowCount, 'item')} running low
           </SummaryRow>
         ) : null}
-        {meal ? (
-          <Link to={`/kitchen/recipes/${meal.id}`} className={styles.summaryRow}>
-            <ChefHat size={20} strokeWidth={1.75} aria-hidden />
-            <span className={styles.summaryText}>
-              {meal.name}
-              <span className="t-small t-secondary"> · {MEAL_TYPE_LABELS[meal.mealTypes[0] ?? 'DINNER']}</span>
-            </span>
-            <MatchMeter score={meal.matchScore} />
-          </Link>
-        ) : null}
       </div>
-    </DashCard>
-  );
-}
-
-/** Outfit idea, only when the wardrobe has items. */
-function OutfitCard() {
-  const clothes = useClothes({});
-  const has = (clothes.data?.totalItems ?? 0) > 0;
-  const ideas = useOutfitSuggestions('COLLEGE_OFFICE', null, 0);
-  const failed = [clothes, ideas].filter((q) => q.error && !q.data);
-  if (clothes.error ? failed.length : has && failed.length)
-    return (
-      <DashCard id="outfit-h" title="Outfit for today">
-        <InlineError message="Couldn't load an outfit idea." onRetry={() => failed.forEach((q) => void q.refetch())} />
-      </DashCard>
-    );
-  if (!has) return null;
-  if (ideas.isPending)
-    return (
-      <DashCard id="outfit-h" title="Outfit for today">
-        <SkeletonBlock height={72} />
-      </DashCard>
-    );
-  const first = ideas.data?.suggestions[0];
-  if (!first) return null;
-  return (
-    <DashCard id="outfit-h" title="Outfit for today" link={{ to: '/wardrobe/outfits', label: 'See outfits' }}>
-      <div className={styles.thumbs} role="img" aria-label={`Suggested outfit: ${first.items.map((i) => i.name ?? i.category.toLowerCase()).join(', ')}`}>
-        {first.items.slice(0, 4).map((i) => (
-          <ClothingPhoto key={i.id} item={i} size={20} />
-        ))}
-      </div>
-      <p className="t-small t-secondary" style={{ margin: 0 }}>
-        {first.reason}
-      </p>
     </DashCard>
   );
 }
