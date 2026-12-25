@@ -95,12 +95,14 @@ public final class StylistViews {
     }
 
     @Schema(name = "TripSummary")
-    public record TripSummaryView(UUID id, CityView city, LocalDate startsOn, LocalDate endsOn, BagSize bag) {
+    public record TripSummaryView(UUID id, CityView city, LocalDate startsOn, LocalDate endsOn, BagSize bag,
+                                  boolean packed) {
     }
 
+    /** @param chosen the user picked the outfit's pieces; otherwise it is HOMI's suggestion */
     @Schema(name = "TripDay")
     public record TripDayView(LocalDate date, Occasion occasion, @Nullable WeatherView weather,
-                              @Nullable OptionView outfit) {
+                              @Nullable OptionView outfit, boolean chosen) {
     }
 
     /** @param key what {@code packedKeys} holds once it is ticked off: the clothing item's ID */
@@ -113,10 +115,14 @@ public final class StylistViews {
     public record EssentialView(String key, String label, int quantity, String reason) {
     }
 
+    /**
+     * @param packed  the suitcase is packed, so the outfits stay as they are
+     * @param leftOut clothes the user won't take
+     */
     @Schema(name = "Trip")
-    public record TripView(UUID id, CityView city, LocalDate startsOn, LocalDate endsOn, BagSize bag,
+    public record TripView(UUID id, CityView city, LocalDate startsOn, LocalDate endsOn, BagSize bag, boolean packed,
                            List<TripDayView> days, List<PackedClothingView> clothes, List<EssentialView> essentials,
-                           List<String> packedKeys, int spaceUsed, int capacity, List<String> tips,
+                           List<String> packedKeys, List<ClothingItemView> leftOut, int spaceUsed, int capacity, List<String> tips,
                            List<GapView> gaps) {
     }
 }

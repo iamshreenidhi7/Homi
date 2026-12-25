@@ -157,6 +157,7 @@ export const CLOTHING_TYPE_LABELS: Record<ClothingType, string> = {
   SHORT_KURTI: 'Short kurti',
   LONG_KURTI: 'Long kurti',
   KURTA: 'Kurta',
+  HOODIE: 'Hoodie',
   OTHER_TOP: 'Shirt or other top',
   JACKET: 'Jacket',
   BLAZER: 'Blazer',
@@ -210,7 +211,7 @@ export const STYLE_PRIORITY_LABELS: Record<StylePriority, string> = {
   SMART: 'Look smart',
   STAND_OUT: 'Stand out',
 };
-export const STYLE_ASPECT_LABELS: Record<StyleAspect, string> = { WEATHER: 'Weather', COLOUR: 'Colours', OCCASION: 'Occasion', FRESHNESS: 'Freshness', REQUEST: 'Your request' };
+export const STYLE_ASPECT_LABELS: Record<StyleAspect, string> = { OCCASION: 'Occasion', WEATHER: 'Weather' };
 export const WEATHER_LABELS: Record<DayWeather['condition'], string> = { CLEAR: 'Clear', CLOUDY: 'Cloudy', FOG: 'Foggy', RAIN: 'Rain', SNOW: 'Snow', STORM: 'Thunderstorms' };
 export const BAG_LABELS: Record<BagSize, string> = { DAYPACK: 'Daypack', BACKPACK: 'Backpack', SUITCASE: 'Suitcase' };
 export const DEVICE_TYPE_LABELS: Record<DeviceType, string> = {

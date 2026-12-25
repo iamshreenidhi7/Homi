@@ -481,8 +481,8 @@ Requirement IDs (FR-XXX-NN) must be referenced in tasks, commits and tests.
 - **FR-WARD-06** **Wear today** logs the outfit and updates each item's last-worn date.
 - **FR-WARD-07** If the wardrobe doesn't have enough items for a valid outfit, the screen shows which categories are missing.
 - **FR-WARD-08** (ADR 0032) To add clothes, the user gives photos, the category and, where there is one, the type. HOMI works out the other tags, marks guesses for review, and lets the user correct them.
-- **FR-WARD-09** (ADR 0032) The user can describe what they need in their own words. HOMI offers up to 3 options with a score per attribute, pros and cons, and says what is worth adding to the wardrobe. The occasion ranks first, then weather and freshness. Each option lists the layers and accessories that can be added to it. If fewer than 3 outfits follow FR-WARD-04, it may use recently worn clothes or one piece from a related occasion, and says so.
-- **FR-WARD-10** (ADR 0032) For a trip, HOMI plans an outfit for each day from the destination's weather and a packing list that shows how full the bag is.
+- **FR-WARD-09** (ADR 0032) The user can describe what they need in their own words. HOMI offers up to 3 options graded on the occasion and the weather, with pros and cons, and says what is worth adding to the wardrobe. Nothing is offered until the user asks. The occasion ranks first, then the weather; freshness and colours only decide between equals. Each option lists the layers and accessories that can be added to it. If fewer than 3 outfits follow FR-WARD-04, it may use recently worn clothes, or one piece from a related occasion, which it names.
+- **FR-WARD-10** (ADR 0032) For a trip, HOMI plans an outfit for each day from the destination's weather and a packing list that shows how full the bag is. The user can swap single pieces, leave pieces at home, and mark the suitcase as packed, which keeps the outfits as they are.
 
 ### 9.8 HOMI Intelligence Engine (M7)
 

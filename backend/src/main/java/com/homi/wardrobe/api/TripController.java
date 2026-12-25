@@ -6,6 +6,7 @@ import com.homi.wardrobe.api.StylistController.CityRequest;
 import com.homi.wardrobe.application.StylistViews.TripSummaryView;
 import com.homi.wardrobe.application.StylistViews.TripView;
 import com.homi.wardrobe.application.TripService;
+import com.homi.wardrobe.application.TripService.DayOutfit;
 import com.homi.wardrobe.application.TripService.NewTrip;
 import com.homi.wardrobe.application.TripService.TripChanges;
 import com.homi.wardrobe.domain.BagSize;
@@ -68,7 +69,10 @@ class TripController {
     TripView update(HouseholdContext context, @PathVariable UUID id, @Valid @RequestBody UpdateTripRequest request) {
         UUID householdId = context.requireHouseholdId();
         trips.update(householdId, context.userId(), id,
-                new TripChanges(request.bag(), request.dayOccasions(), request.packedKeys()));
+                new TripChanges(request.bag(), request.dayOccasions(), request.packedKeys(),
+                        request.dayOutfit() == null ? null
+                                : new DayOutfit(request.dayOutfit().date(), request.dayOutfit().clothingItemIds()),
+                        request.leftOutIds(), request.packed()));
         return trips.plan(householdId, context.userId(), id);
     }
 
@@ -84,8 +88,18 @@ class TripController {
                              @NotEmpty @Size(max = 6) List<@NotNull Occasion> purposes) {
     }
 
-    /** Absent fields are left unchanged. {@code packedKeys} replaces everything ticked off. */
+    /** @param clothingItemIds empty goes back to HOMI's suggestion */
+    record DayOutfitRequest(@NotNull LocalDate date, @NotNull @Size(max = 7) List<@NotNull UUID> clothingItemIds) {
+    }
+
+    /**
+     * Absent fields are left unchanged. {@code packedKeys} and {@code leftOutIds} replace the whole list.
+     *
+     * @param packed true packs the suitcase and keeps the outfits as they are; false allows changes again
+     */
     record UpdateTripRequest(@Nullable BagSize bag, @Nullable @Size(min = 1, max = 21) List<@NotNull Occasion> dayOccasions,
-                             @Nullable @Size(max = 200) Set<@NotNull @Pattern(regexp = "[A-Za-z0-9_-]{1,40}") String> packedKeys) {
+                             @Nullable @Size(max = 200) Set<@NotNull @Pattern(regexp = "[A-Za-z0-9_-]{1,40}") String> packedKeys,
+                             @Nullable @Valid DayOutfitRequest dayOutfit,
+                             @Nullable @Size(max = 200) Set<@NotNull UUID> leftOutIds, @Nullable Boolean packed) {
     }
 }

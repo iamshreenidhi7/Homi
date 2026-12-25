@@ -92,6 +92,7 @@ public final class PhotoTagger {
             case SHORT_KURTI, LONG_KURTI -> typical(Warmth.LIGHT, Occasion.CASUAL, Occasion.COLLEGE_OFFICE,
                     Occasion.ETHNIC_FESTIVE);
             case KURTA -> typical(Warmth.LIGHT, Occasion.CASUAL, Occasion.ETHNIC_FESTIVE);
+            case HOODIE -> typical(Warmth.WARM, Occasion.CASUAL, Occasion.COLLEGE_OFFICE);
             case JACKET -> typical(Warmth.MEDIUM, Occasion.CASUAL, Occasion.COLLEGE_OFFICE, Occasion.PARTY);
             case BLAZER -> typical(Warmth.MEDIUM, Occasion.COLLEGE_OFFICE, Occasion.FORMAL, Occasion.PARTY);
             case PULLOVER, SWEATER_HOODIE -> new Typical(Warmth.WARM, Season.WINTER,

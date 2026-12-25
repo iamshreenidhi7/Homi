@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Backpack, Plus } from 'lucide-react';
 import type { BagSize, City, Occasion, TripSummary } from '@/api/contract';
-import { Button, Card, ChipGroup, EmptyState, ErrorState, Fab, FilterChip, LoadingState, SegmentedControl, Sheet, SkeletonRows, TextField, useToast } from '@/design-system';
+import { Badge, Button, Card, ChipGroup, EmptyState, ErrorState, Fab, FilterChip, LoadingState, SegmentedControl, Sheet, SkeletonRows, TextField, useToast } from '@/design-system';
 import { page } from '@/app/layout/page';
 import { useToday } from '@/app/hooks/useToday';
 import { FieldGroup } from '@/components/forms/FieldGroup';
@@ -59,9 +59,12 @@ export function TripsPage() {
         <ul className={styles.trips} aria-label="Trips">
           {trips.data.map((t) => (
             <Card key={t.id} as="li" to={`/wardrobe/travel/${t.id}`} linkLabel={`Trip to ${t.city.name}, ${formatShortDate(t.startsOn)}`}>
-              <h2 className="t-h3" style={{ margin: 0 }}>
-                {t.city.name}
-              </h2>
+              <div className={styles.optionHead}>
+                <h2 className="t-h3" style={{ margin: 0 }}>
+                  {t.city.name}
+                </h2>
+                {t.packed ? <Badge tone="success">Packed</Badge> : null}
+              </div>
               <p className="t-small t-secondary" style={{ margin: 0 }}>
                 {tripMeta(t, today)}
               </p>

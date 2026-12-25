@@ -78,22 +78,27 @@ public final class OutfitEngine {
      * FR-WARD-04 and the occasion. Colours, season and recent wear are advice, not rules.
      */
     public static boolean isValidOutfit(Collection<Piece> pieces, Occasion occasion) {
-        if (pieces.size() < MIN_PIECES || pieces.size() > MAX_PIECES
-                || !suitsOccasion(pieces, occasion)) {
+        if (pieces.size() < MIN_PIECES || !suitsOccasion(pieces, occasion) || !goTogether(pieces)) {
+            return false;
+        }
+        Set<ClothingCategory> present = pieces.stream().map(Piece::category).collect(Collectors.toSet());
+        return present.contains(ClothingCategory.FOOTWEAR) && (present.stream().anyMatch(ClothingCategory::isOnePiece)
+                || present.contains(ClothingCategory.TOP) && present.contains(ClothingCategory.BOTTOM));
+    }
+
+    /** Whether one person can wear these at once. The outfit may be incomplete, as on a trip (ADR 0032). */
+    public static boolean goTogether(Collection<Piece> pieces) {
+        if (pieces.isEmpty() || pieces.size() > MAX_PIECES || !accessoriesGoTogether(pieces)) {
             return false;
         }
         Map<ClothingCategory, Long> counts = pieces.stream()
+                .filter(piece -> piece.category() != ClothingCategory.ACCESSORY)
                 .collect(Collectors.groupingBy(Piece::category, () -> new EnumMap<>(ClothingCategory.class),
                         Collectors.counting()));
-        boolean repeats = counts.entrySet().stream()
-                .anyMatch(entry -> entry.getKey() != ClothingCategory.ACCESSORY && entry.getValue() > 1);
-        if (repeats || !accessoriesGoTogether(pieces) || !counts.containsKey(ClothingCategory.FOOTWEAR)) {
-            return false;
-        }
-        boolean top = counts.containsKey(ClothingCategory.TOP);
-        boolean bottom = counts.containsKey(ClothingCategory.BOTTOM);
         long onePieces = counts.keySet().stream().filter(ClothingCategory::isOnePiece).count();
-        return onePieces > 0 ? onePieces == 1 && !top && !bottom : top && bottom;
+        boolean separates = counts.containsKey(ClothingCategory.TOP) || counts.containsKey(ClothingCategory.BOTTOM);
+        return counts.values().stream().allMatch(count -> count == 1)
+                && (onePieces == 0 || onePieces == 1 && !separates);
     }
 
     /** One main piece may come from a related occasion, as in the stylist's last-resort outfits. */

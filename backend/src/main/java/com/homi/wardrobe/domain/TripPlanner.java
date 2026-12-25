@@ -34,10 +34,15 @@ public final class TripPlanner {
     private TripPlanner() {
     }
 
-    public record Day(LocalDate date, Occasion occasion, Optional<DayWeather> weather) {
+    /** @param fixed the pieces the user chose or has packed for the day; empty lets HOMI suggest them */
+    public record Day(LocalDate date, Occasion occasion, Optional<DayWeather> weather, Optional<List<UUID>> fixed) {
+
+        public Day(LocalDate date, Occasion occasion, Optional<DayWeather> weather) {
+            this(date, occasion, weather, Optional.empty());
+        }
     }
 
-    /** @param look empty when the wardrobe has no outfit for the day's occasion */
+    /** @param look empty when the clothes that come along have no outfit for the day */
     public record DayPlan(Day day, Optional<Look> look) {
     }
 
@@ -63,24 +68,36 @@ public final class TripPlanner {
         return List.copyOf(spread);
     }
 
-    public static Plan plan(Collection<Garment> wardrobe, List<Day> days, BagSize bag) {
-        Map<UUID, Integer> wears = new HashMap<>();
-        Map<UUID, List<LocalDate>> dates = new HashMap<>();
-        Map<UUID, Garment> packed = new LinkedHashMap<>();
+    /** @param leftOut pieces the user won't take; only days with fixed pieces may still use them */
+    public static Plan plan(Collection<Garment> wardrobe, List<Day> days, BagSize bag, Set<UUID> leftOut) {
         // Wear dates at home say nothing about a trip, so they must not steer it.
         List<Garment> clothes = wardrobe.stream().map(TripPlanner::withoutHistory).toList();
+        List<Garment> coming = clothes.stream().filter(garment -> !leftOut.contains(garment.piece().id())).toList();
+        Map<UUID, Integer> wears = new HashMap<>();
+        Map<LocalDate, Look> looks = new HashMap<>();
+        // Fixed days first, so the suggestions for the others re-wear what is coming anyway.
+        for (Day day : days) {
+            day.fixed().map(ids -> pieces(clothes, ids)).filter(pieces -> !pieces.isEmpty()).ifPresent(pieces ->
+                    wear(day, Stylist.judge(pieces, StyleRequest.forOccasion(day.occasion()), day.weather(),
+                            day.date()), looks, wears));
+        }
+        for (Day day : days) {
+            if (day.fixed().isEmpty()) {
+                Stylist.looks(coming, StyleRequest.forOccasion(day.occasion()), day.weather(), day.date()).stream()
+                        .max(Comparator.comparingDouble(look -> look.preference() + packingBonus(look, wears, bag)))
+                        .ifPresent(look -> wear(day, look, looks, wears));
+            }
+        }
+        Map<UUID, List<LocalDate>> dates = new HashMap<>();
+        Map<UUID, Garment> packed = new LinkedHashMap<>();
         List<DayPlan> plans = new ArrayList<>();
         for (Day day : days) {
-            Optional<Look> look = Stylist.looks(clothes, StyleRequest.forOccasion(day.occasion()), day.weather(),
-                            day.date()).stream()
-                    .max(Comparator.comparingInt(candidate -> candidate.score() + packingBonus(candidate, wears, bag)));
+            Optional<Look> look = Optional.ofNullable(looks.get(day.date()));
+            plans.add(new DayPlan(day, look.map(chosen -> forTrip(chosen, packed.keySet()))));
             look.ifPresent(chosen -> chosen.pieces().forEach(garment -> {
-                UUID id = garment.piece().id();
-                packed.putIfAbsent(id, garment);
-                wears.merge(id, 1, Integer::sum);
-                dates.computeIfAbsent(id, key -> new ArrayList<>()).add(day.date());
+                packed.putIfAbsent(garment.piece().id(), garment);
+                dates.computeIfAbsent(garment.piece().id(), key -> new ArrayList<>()).add(day.date());
             }));
-            plans.add(new DayPlan(day, look.map(chosen -> forTrip(chosen, wears))));
         }
         Set<UUID> inTransit = plans.get(0).look().map(Look::ids).orElse(Set.of());
         List<PackedGarment> list = packed.values().stream()
@@ -91,6 +108,16 @@ public final class TripPlanner {
         int space = list.stream().filter(item -> !item.wornInTransit()).mapToInt(item -> space(item.garment())).sum();
         return new Plan(List.copyOf(plans), list, essentials(days, list), space, bag.capacity(),
                 tips(list, wears, space, bag), gaps(clothes, days));
+    }
+
+    private static List<Garment> pieces(List<Garment> clothes, List<UUID> ids) {
+        return clothes.stream().filter(garment -> ids.contains(garment.piece().id()))
+                .sorted(Comparator.comparing(Garment::category)).toList();
+    }
+
+    private static void wear(Day day, Look look, Map<LocalDate, Look> looks, Map<UUID, Integer> wears) {
+        looks.put(day.date(), look);
+        look.ids().forEach(id -> wears.merge(id, 1, Integer::sum));
     }
 
     private static int packingBonus(Look look, Map<UUID, Integer> wears, BagSize bag) {
@@ -108,21 +135,21 @@ public final class TripPlanner {
         return bonus;
     }
 
-    /** "Not worn yet" means nothing on a trip; re-wearing does. */
-    private static Look forTrip(Look look, Map<UUID, Integer> wears) {
+    /** @param earlier the pieces worn on the days before */
+    private static Look forTrip(Look look, Set<UUID> earlier) {
         List<String> pros = new ArrayList<>(look.pros());
-        pros.removeIf(reason -> reason.startsWith("You haven't worn"));
         List<String> cons = new ArrayList<>(look.cons());
-        long reused = look.pieces().stream().filter(garment -> wears.get(garment.piece().id()) > 1).count();
+        long reused = look.pieces().stream().filter(garment -> earlier.contains(garment.piece().id())).count();
         if (reused > 0) {
             pros.add("Re-wears " + reused + (reused == 1 ? " piece" : " pieces") + " you have already packed");
         }
         look.pieces().stream()
                 .filter(garment -> garment.category() == ClothingCategory.TOP
-                        && wears.get(garment.piece().id()) > 1)
+                        && earlier.contains(garment.piece().id()))
                 .findFirst()
                 .ifPresent(garment -> cons.add("Your " + Stylist.lower(garment.label()) + " needs a wash first"));
-        return new Look(look.pieces(), look.score(), look.aspects(), List.copyOf(pros), List.copyOf(cons));
+        return new Look(look.pieces(), look.score(), look.aspects(), List.copyOf(pros), List.copyOf(cons),
+                look.preference());
     }
 
     private static Garment withoutHistory(Garment garment) {
@@ -192,8 +219,9 @@ public final class TripPlanner {
                         + " while travelling. It takes the most space."));
         clothes.stream().filter(item -> wears.get(item.garment().piece().id()) >= 3)
                 .max(Comparator.comparingInt(item -> wears.get(item.garment().piece().id())))
-                .ifPresent(item -> tips.add("Your " + Stylist.lower(item.garment().label()) + " works on "
-                        + count(wears.get(item.garment().piece().id())) + ", so it earns its place."));
+                .ifPresent(item -> tips.add("Good for packing light: "
+                        + Stylist.lower(item.garment().label()) + ", worn on "
+                        + count(wears.get(item.garment().piece().id())) + "."));
         return List.copyOf(tips);
     }
 

@@ -22,6 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Open-Meteo adapter (D4, ADR 0032): no key, and only a city's coordinates are sent. Days beyond
@@ -181,12 +182,20 @@ class OpenMeteoWeatherProvider implements WeatherProvider {
         return value.length() <= length ? value : value.substring(0, length);
     }
 
+    /** Tries twice, because a slow first connection is common; a refusal (4xx) would only be repeated. */
     private Optional<JsonNode> get(String url, Object... variables) {
-        try {
-            return Optional.ofNullable(client.get().uri(url, variables).retrieve().body(JsonNode.class));
-        } catch (RestClientException e) {
-            log.warn("The weather service failed: {}", e.getClass().getSimpleName());
-            return Optional.empty();
+        for (int attempt = 1; attempt <= 2; attempt++) {
+            try {
+                return Optional.ofNullable(client.get().uri(url, variables).retrieve().body(JsonNode.class));
+            } catch (RestClientResponseException e) {
+                log.warn("The weather service answered {} (try {})", e.getStatusCode().value(), attempt);
+                if (e.getStatusCode().is4xxClientError()) {
+                    return Optional.empty();
+                }
+            } catch (RestClientException e) {
+                log.warn("The weather service failed: {} (try {})", e.getClass().getSimpleName(), attempt);
+            }
         }
+        return Optional.empty();
     }
 }

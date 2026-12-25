@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Bookmark, Shirt, Shuffle } from 'lucide-react';
+import { Bookmark, Shirt, Shuffle, Sparkles } from 'lucide-react';
 import type { ClothingCategory, ClothingColour, ClothingItem, Occasion, OutfitOption, OutfitOptionsRequest, StylePriority } from '@/api/contract';
 import { Button, ChipRow, EmptyState, ErrorState, FilterChip, LoadingState, SegmentedControl, SelectField, SkeletonCards, useToast } from '@/design-system';
 import { page } from '@/app/layout/page';
@@ -10,7 +10,7 @@ import { errorMessage } from '@/lib/errors/messages';
 import { addDays, formatRelativeDate } from '@/lib/format/dates';
 import { COLOUR_LABELS, OCCASION_LABELS, STYLE_PRIORITY_LABELS } from '@/lib/format/labels';
 import { useSessionState } from '@/lib/hooks/useSessionState';
-import { useOutfitOptions, useSaveOutfit, useWearOutfit } from '../api/queries';
+import { isOutfitSearch, useOutfitOptions, useSaveOutfit, useWearOutfit } from '../api/queries';
 import { AddClothesSheet } from '../components/AddClothesSheet';
 import { OutfitCarousel } from '../components/OutfitCarousel';
 import { OutfitOptionCard } from '../components/OutfitOptionCard';
@@ -27,7 +27,7 @@ const MAX_SHUFFLE = 20;
 
 /**
  * S26 Outfit options (DESIGN §15.6, ADR 0032). The user types what they need; the controls below show what HOMI
- * understood and change it. The occasion decides first, then the forecast of their city and how fresh the clothes are.
+ * understood and change it. Until then there is only the forecast. Outfits are graded on the occasion and the weather.
  */
 export function OutfitsPage() {
   const today = useToday();
@@ -78,6 +78,11 @@ export function OutfitsPage() {
         </LoadingState>
       ) : !data || !understood ? (
         <ErrorState title="Couldn't get outfit ideas" reason={errorMessage(query.error)} onRetry={() => void query.refetch()} />
+      ) : !isOutfitSearch(request) ? (
+        <>
+          <WeatherPanel city={data.city} weather={data.weather} date={understood.date} />
+          <EmptyState icon={Sparkles} title="What's the occasion?" description="Type it above, such as “college” or “wedding on Saturday”, and HOMI finds outfits that suit it and the weather." />
+        </>
       ) : (
         <>
           <WeatherPanel city={data.city} weather={data.weather} date={understood.date} />

@@ -8,6 +8,7 @@ public enum ClothingType {
     SHORT_KURTI(ClothingCategory.TOP, "short kurti"),
     LONG_KURTI(ClothingCategory.TOP, "long kurti"),
     KURTA(ClothingCategory.TOP, "kurta"),
+    HOODIE(ClothingCategory.TOP, "hoodie"),
     OTHER_TOP(ClothingCategory.TOP, "top"),
 
     JACKET(ClothingCategory.OUTERWEAR, "jacket"),

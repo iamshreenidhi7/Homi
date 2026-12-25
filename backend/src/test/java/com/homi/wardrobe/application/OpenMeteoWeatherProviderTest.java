@@ -5,9 +5,11 @@ import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.client.ExpectedCount.once;
+import static org.springframework.test.web.client.ExpectedCount.twice;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withTooManyRequests;
 
 import com.homi.wardrobe.application.WeatherProvider.City;
 import com.homi.wardrobe.domain.DayWeather;
@@ -73,8 +75,8 @@ class OpenMeteoWeatherProviderTest {
 
     @Test
     void aFailureIsNoWeather_INT_03() {
-        server.expect(requestTo(startsWith("https://forecast.example"))).andRespond(withServerError());
-        server.expect(requestTo(startsWith("https://cities.example"))).andRespond(withServerError());
+        server.expect(twice(), requestTo(startsWith("https://forecast.example"))).andRespond(withServerError());
+        server.expect(once(), requestTo(startsWith("https://cities.example"))).andRespond(withTooManyRequests());
 
         assertThat(provider.daily(MANALI, TODAY, TODAY)).isEmpty();
         assertThat(provider.search("Manali")).isEmpty();

@@ -60,13 +60,13 @@ function currentSeason(): Season {
   return 'WINTER';
 }
 
-export function suggestionsFor(userId: string, occasion: Occasion, season: Season | null, shuffle: number): OutfitSuggestionsResponse {
+export function suggestionsFor(userId: string, occasion: Occasion, season: Season | null, shuffle: number, leftOut: string[] = []): OutfitSuggestionsResponse {
   const cutoff = addDays(today(), -3);
   const fits = (c: ClothingRec) =>
     c.occasions.includes(occasion) &&
     (!season || season === 'ALL' || c.seasons.includes(season) || c.seasons.includes('ALL')) &&
     (!c.lastWornOn || c.lastWornOn < cutoff);
-  const mine = db.clothes.filter((c) => c.userId === userId && fits(c));
+  const mine = db.clothes.filter((c) => c.userId === userId && fits(c) && !leftOut.includes(c.id));
   const byCat = (cat: ClothingCategory) => mine.filter((c) => c.category === cat);
   const combos: { items: ClothingRec[]; score: number }[] = [];
   OUTFIT_SHAPES.forEach((shape) => {

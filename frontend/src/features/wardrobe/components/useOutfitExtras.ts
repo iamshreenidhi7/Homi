@@ -1,11 +1,8 @@
 import { useState } from 'react';
 import type { ClothingItem, OutfitExtra, OutfitOption } from '@/api/contract';
-
-/** As the server allows (`OutfitEngine`): one layer, and up to 3 accessories of different kinds. */
-export const MAX_ACCESSORIES = 3;
+import { togglePiece } from './outfitPieces';
 
 const isExtra = (item: ClothingItem) => item.category === 'OUTERWEAR' || item.category === 'ACCESSORY';
-const kindOf = (item: ClothingItem) => (item.category === 'OUTERWEAR' ? 'OUTERWEAR' : (item.clothingType ?? 'OTHER_ACCESSORY'));
 
 /** The outfit with the layers and accessories the user has added or taken off. */
 export function useOutfitExtras(option: OutfitOption) {
@@ -14,16 +11,9 @@ export function useOutfitExtras(option: OutfitOption) {
   const items = [...option.items.filter((i) => !isExtra(i)), ...added];
 
   const toggle = (item: ClothingItem) => {
-    const without = added.filter((i) => i.id !== item.id);
-    if (without.length < added.length) {
-      setFull(false);
-      return setAdded(without);
-    }
-    // A second layer, or another of the same kind, takes the place of the first.
-    const next = [...added.filter((i) => kindOf(i) !== kindOf(item)), item];
-    const tooMany = next.filter((i) => i.category === 'ACCESSORY').length > MAX_ACCESSORIES;
-    setFull(tooMany);
-    if (!tooMany) setAdded(next);
+    const next = togglePiece(added, item);
+    setFull(next === null);
+    if (next) setAdded(next);
   };
 
   return {

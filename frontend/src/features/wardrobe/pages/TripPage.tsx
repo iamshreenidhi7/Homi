@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { Lightbulb, Trash2 } from 'lucide-react';
-import type { BagSize, ClothingCategory, Occasion, Trip, TripDay } from '@/api/contract';
+import { Lightbulb, Luggage, Shuffle, Trash2 } from 'lucide-react';
+import type { BagSize, ClothingCategory, Occasion, Trip, TripDay, TripUpdate } from '@/api/contract';
 import {
-  Badge, Card, Checkbox, ConfirmDialog, ErrorState, LoadingState, OverflowMenu, PageHeader, ProgressBar, SectionHeading, SegmentedControl, SelectField, SkeletonRows, useToast,
+  Badge, Banner, Button, Card, Checkbox, ChipGroup, ConfirmDialog, ErrorState, LoadingState, OverflowMenu, PageHeader, ProgressBar, QuickPickChip, SectionHeading, SegmentedControl, SelectField, SkeletonRows, useToast,
 } from '@/design-system';
 import { page } from '@/app/layout/page';
 import { errorMessage } from '@/lib/errors/messages';
@@ -11,6 +11,7 @@ import { formatLongDate, formatShortDate, weekdayShort } from '@/lib/format/date
 import { BAG_LABELS, OCCASION_LABELS } from '@/lib/format/labels';
 import { useDeleteTrip, usePackItem, useTrip, useUpdateTrip } from '../api/queries';
 import { AddClothesSheet } from '../components/AddClothesSheet';
+import { ChangePiecesSheet } from '../components/ChangePiecesSheet';
 import { ClothingPhoto } from '../components/ClothingPhoto';
 import { itemName } from '../components/itemName';
 import { ProsAndCons } from '../components/ProsAndCons';
@@ -29,9 +30,11 @@ export function TripPage() {
   const del = useDeleteTrip();
   const [confirming, setConfirming] = useState(false);
   const [adding, setAdding] = useState<{ open: boolean; category: ClothingCategory | null }>({ open: false, category: null });
+  const [changing, setChanging] = useState<TripDay | null>(null);
   const trip = query.data;
   const onError = (e: Error) => toast.show({ message: errorMessage(e), tone: 'error' });
   const tick = (itemKey: string, packed: boolean) => pack.mutate({ itemKey, packed }, { onError });
+  const change = (changes: TripUpdate, onSuccess?: () => void) => update.mutate(changes, { onSuccess, onError });
 
   return (
     <div className={page.container}>
@@ -48,6 +51,15 @@ export function TripPage() {
       ) : !trip ? (
         <ErrorState title="Couldn't load this trip" reason={errorMessage(query.error)} onRetry={() => void query.refetch()} />
       ) : (
+        <>
+        {trip.packed ? (
+          <div className={styles.packed}>
+            <Banner icon={Luggage}>Your suitcase is packed. The outfits stay as they are, even if the forecast changes.</Banner>
+            <Button variant="secondary" write loading={update.isPending} onClick={() => change({ packed: false })}>
+              Unpack to make changes
+            </Button>
+          </div>
+        ) : null}
         <div className={styles.trip} aria-busy={update.isPending}>
           <section aria-labelledby="days">
             <SectionHeading id="days" title="Day by day" first />
@@ -57,18 +69,29 @@ export function TripPage() {
                   key={d.date}
                   day={d}
                   disabled={update.isPending}
-                  onOccasion={(occasion) => update.mutate({ dayOccasions: trip.days.map((x, j) => (i === j ? occasion : x.occasion)) }, { onError })}
+                  isPacked={trip.packed}
+                  onOccasion={(occasion) => change({ dayOccasions: trip.days.map((x, j) => (i === j ? occasion : x.occasion)) })}
+                  onChangePieces={() => setChanging(d)}
                 />
               ))}
             </ol>
           </section>
           <section aria-labelledby="bag">
             <SectionHeading id="bag" title="Your bag" first />
-            <PackingList trip={trip} onTick={tick} onBag={(bag) => update.mutate({ bag }, { onError })} />
+            <PackingList trip={trip} onTick={tick} onChange={change} loading={update.isPending} />
           </section>
-          <WorthAdding gaps={trip.gaps} onAdd={(category) => setAdding({ open: true, category })} />
+          {trip.packed ? null : <WorthAdding gaps={trip.gaps} onAdd={(category) => setAdding({ open: true, category })} />}
         </div>
+        </>
       )}
+      {changing ? (
+        <ChangePiecesSheet
+          day={changing}
+          loading={update.isPending}
+          onClose={() => setChanging(null)}
+          onSave={(clothingItemIds) => change({ dayOutfit: { date: changing.date, clothingItemIds } }, () => setChanging(null))}
+        />
+      ) : null}
       <AddClothesSheet open={adding.open} category={adding.category} onOpenChange={(open) => setAdding((a) => ({ ...a, open }))} />
       <ConfirmDialog
         open={confirming}
@@ -85,12 +108,23 @@ export function TripPage() {
   );
 }
 
-function DayCard({ day, disabled, onOccasion }: { day: TripDay; disabled: boolean; onOccasion: (occasion: Occasion) => void }) {
+interface DayCardProps {
+  day: TripDay;
+  disabled: boolean;
+  isPacked: boolean;
+  onOccasion: (occasion: Occasion) => void;
+  onChangePieces: () => void;
+}
+
+function DayCard({ day, disabled, isPacked, onOccasion, onChangePieces }: DayCardProps) {
   const Icon = day.weather ? WEATHER_ICONS[day.weather.condition] : null;
   const names = day.outfit?.items.map(itemName).join(', ');
   return (
     <Card as="li" className={styles.optionCard}>
-      <h3 className="t-h3">{formatLongDate(day.date)}</h3>
+      <div className={styles.optionHead}>
+        <h3 className="t-h3">{formatLongDate(day.date)}</h3>
+        {day.chosen ? <Badge tone="info">Your pick</Badge> : null}
+      </div>
       {day.weather && Icon ? (
         <p className={`t-small t-secondary ${styles.dayWeather}`}>
           <Icon size={20} strokeWidth={1.5} aria-hidden />
@@ -107,7 +141,7 @@ function DayCard({ day, disabled, onOccasion }: { day: TripDay; disabled: boolea
       <SelectField
         label={`Plan for ${weekdayShort(day.date)}`}
         value={day.occasion}
-        disabled={disabled}
+        disabled={disabled || isPacked}
         onChange={(e) => onOccasion(e.target.value as Occasion)}
         options={(Object.keys(OCCASION_LABELS) as Occasion[]).map((o) => ({ value: o, label: OCCASION_LABELS[o] }))}
       />
@@ -121,6 +155,11 @@ function DayCard({ day, disabled, onOccasion }: { day: TripDay; disabled: boolea
           <p className="t-small" style={{ margin: 0 }}>
             {names}
           </p>
+          {day.outfit.items.some((i) => i.category === 'FOOTWEAR') ? null : (
+            <p className="t-small t-attention" style={{ margin: 0 }}>
+              No shoes for this day.
+            </p>
+          )}
           <details className={styles.why}>
             <summary>Pros and cons</summary>
             <ProsAndCons pros={day.outfit.pros} cons={day.outfit.cons} />
@@ -128,22 +167,42 @@ function DayCard({ day, disabled, onOccasion }: { day: TripDay; disabled: boolea
         </>
       ) : (
         <p className="t-small t-attention" style={{ margin: 0 }}>
-          No outfit in your wardrobe for this day yet.
+          {isPacked ? 'Nothing packed for this day.' : 'No full outfit for this day from the clothes coming along.'}
         </p>
+      )}
+      {isPacked ? null : (
+        <Button variant="secondary" icon={Shuffle} write disabled={disabled} aria-label={`Change pieces for ${formatLongDate(day.date)}`} onClick={onChangePieces}>
+          Change pieces
+        </Button>
       )}
     </Card>
   );
 }
 
-function PackingList({ trip, onTick, onBag }: { trip: Trip; onTick: (key: string, packed: boolean) => void; onBag: (bag: BagSize) => void }) {
+interface PackingListProps {
+  trip: Trip;
+  loading: boolean;
+  onTick: (key: string, packed: boolean) => void;
+  onChange: (changes: TripUpdate, onSuccess?: () => void) => void;
+}
+
+function PackingList({ trip, loading, onTick, onChange }: PackingListProps) {
+  const [finishing, setFinishing] = useState(false);
   const isPacked = (key: string) => trip.packedKeys.includes(key);
   const toPack = trip.clothes.filter((c) => !c.wornInTransit);
   const keys = [...toPack.map((c) => c.key), ...trip.essentials.map((e) => e.key)];
   const packed = keys.filter(isPacked).length;
+  const left = keys.length - packed;
+  const leftOutIds = trip.leftOut.map((i) => i.id);
+  const finish = () => onChange({ packed: true, packedKeys: keys }, () => setFinishing(false));
   const isTooFull = trip.spaceUsed > trip.capacity;
   return (
     <Card className={styles.optionCard}>
-      <SegmentedControl<BagSize> label="Bag" value={trip.bag} onChange={onBag} options={(Object.keys(BAG_LABELS) as BagSize[]).map((b) => ({ value: b, label: BAG_LABELS[b] }))} />
+      {trip.packed ? (
+        <p style={{ margin: 0 }}>{BAG_LABELS[trip.bag]}</p>
+      ) : (
+        <SegmentedControl<BagSize> label="Bag" value={trip.bag} onChange={(bag) => onChange({ bag })} options={(Object.keys(BAG_LABELS) as BagSize[]).map((b) => ({ value: b, label: BAG_LABELS[b] }))} />
+      )}
       <div>
         <div className={styles.optionHead}>
           <span className="t-small">Space used by clothes</span>
@@ -180,6 +239,11 @@ function PackingList({ trip, onTick, onBag }: { trip: Trip; onTick: (key: string
                   <span>{name}</span>
                   <span className="t-small t-secondary">{c.wornInTransit ? `Wear it on the way · ${days}` : `For ${days}`}</span>
                 </div>
+                {trip.packed ? null : (
+                  <Button variant="ghost" size="sm" aria-label={`Leave out ${name}`} write disabled={loading} onClick={() => onChange({ leftOutIds: [...leftOutIds, c.item.id] })}>
+                    Leave out
+                  </Button>
+                )}
               </li>
             );
           })}
@@ -189,6 +253,18 @@ function PackingList({ trip, onTick, onBag }: { trip: Trip; onTick: (key: string
           Add clothes to your wardrobe and they appear here.
         </p>
       )}
+      {trip.leftOut.length && !trip.packed ? (
+        <div>
+          <p className="t-label" style={{ margin: '0 0 var(--space-2)' }}>
+            Staying home (tap to bring back)
+          </p>
+          <ChipGroup label="Staying home">
+            {trip.leftOut.map((i) => (
+              <QuickPickChip key={i.id} label={itemName(i)} onPick={() => onChange({ leftOutIds: leftOutIds.filter((id) => id !== i.id) })} />
+            ))}
+          </ChipGroup>
+        </div>
+      ) : null}
       <h3 className="t-h3">Essentials</h3>
       <ul className={styles.packing} aria-label="Essentials to pack">
         {trip.essentials.map((e) => (
@@ -204,6 +280,23 @@ function PackingList({ trip, onTick, onBag }: { trip: Trip; onTick: (key: string
           </li>
         ))}
       </ul>
+      {trip.packed ? null : (
+        <Button variant="primary" icon={Luggage} fullWidth write loading={loading} onClick={() => (left ? setFinishing(true) : finish())}>
+          Mark suitcase as packed
+        </Button>
+      )}
+      <ConfirmDialog
+        open={finishing}
+        onOpenChange={setFinishing}
+        title="Is everything in?"
+        description={`${left} ${left === 1 ? "thing isn't" : "things aren't"} ticked yet. HOMI will tick everything and keep the outfits as they are.`}
+        confirmLabel="Everything is packed"
+        dismissLabel="Keep packing"
+        tone="primary"
+        write
+        loading={loading}
+        onConfirm={finish}
+      />
     </Card>
   );
 }

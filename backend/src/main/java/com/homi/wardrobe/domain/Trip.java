@@ -12,8 +12,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.hibernate.annotations.JdbcTypeCode;
@@ -58,6 +62,21 @@ public class Trip extends AssignedIdEntity {
     @Column(name = "packed_keys", nullable = false, columnDefinition = "text[]")
     private List<String> packedKeys = new ArrayList<>();
 
+    /** The pieces the user picked, by date. Days without an entry follow HOMI's suggestion. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "chosen_outfits", nullable = false)
+    private Map<String, List<String>> chosenOutfits = new HashMap<>();
+
+    /** Pieces that stay at home, so no day suggests them. */
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "left_out_ids", nullable = false, columnDefinition = "uuid[]")
+    private List<UUID> leftOutIds = new ArrayList<>();
+
+    /** Every day's pieces once the suitcase is packed, so a new forecast doesn't change what is in it; else null. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "packed_outfits")
+    private Map<String, List<String>> packedOutfits;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -90,11 +109,76 @@ public class Trip extends AssignedIdEntity {
         if (occasions.size() != dayCount()) {
             throw new IllegalArgumentException("One occasion per day is required");
         }
+        // A picked outfit was for the old occasion.
+        for (int i = 0; i < dayOccasions.size(); i++) {
+            if (!dayOccasions.get(i).equals(occasions.get(i).name())) {
+                chooseOutfit(startsOn.plusDays(i), List.of());
+            }
+        }
         this.dayOccasions = occasions.stream().map(Enum::name).collect(Collectors.toCollection(ArrayList::new));
     }
 
     public void changePackedKeys(Collection<String> keys) {
         this.packedKeys = keys.stream().distinct().sorted().collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /** Brings these pieces along even if they were left out. No pieces means HOMI's suggestion again. */
+    public void chooseOutfit(LocalDate date, Collection<UUID> itemIds) {
+        // A new map, because Hibernate compares JSON values as a whole.
+        Map<String, List<String>> outfits = new HashMap<>(chosenOutfits);
+        if (itemIds.isEmpty()) {
+            outfits.remove(date.toString());
+        } else {
+            outfits.put(date.toString(), itemIds.stream().map(UUID::toString).toList());
+        }
+        this.chosenOutfits = outfits;
+        this.leftOutIds = leftOutIds.stream().filter(id -> !itemIds.contains(id))
+                .collect(Collectors.toCollection(ArrayList::new));
+    }
+
+    /** Picked outfits lose these pieces but keep the rest; a day with none left follows HOMI's suggestion again. */
+    public void leaveOut(Collection<UUID> itemIds) {
+        this.leftOutIds = itemIds.stream().distinct().collect(Collectors.toCollection(ArrayList::new));
+        Set<String> ids = itemIds.stream().map(UUID::toString).collect(Collectors.toSet());
+        Map<String, List<String>> outfits = new HashMap<>();
+        chosenOutfits.forEach((date, pieces) -> {
+            List<String> kept = pieces.stream().filter(id -> !ids.contains(id)).toList();
+            if (!kept.isEmpty()) {
+                outfits.put(date, kept);
+            }
+        });
+        this.chosenOutfits = outfits;
+    }
+
+    public void pack(Map<LocalDate, List<UUID>> outfits) {
+        this.packedOutfits = outfits.entrySet().stream().collect(Collectors.toMap(entry -> entry.getKey().toString(),
+                entry -> entry.getValue().stream().map(UUID::toString).toList()));
+    }
+
+    public void unpack() {
+        this.packedOutfits = null;
+    }
+
+    public boolean isPacked() {
+        return packedOutfits != null;
+    }
+
+    /** What is packed for the day, which may be nothing. Empty unless the suitcase is packed. */
+    public Optional<List<UUID>> packedOutfit(LocalDate date) {
+        return Optional.ofNullable(packedOutfits).map(outfits -> ids(outfits.get(date.toString())));
+    }
+
+    /** The pieces the user picked for the day, or none. */
+    public List<UUID> chosenOutfit(LocalDate date) {
+        return ids(chosenOutfits.get(date.toString()));
+    }
+
+    private static List<UUID> ids(List<String> values) {
+        return values == null ? List.of() : values.stream().map(UUID::fromString).toList();
+    }
+
+    public List<UUID> getLeftOutIds() {
+        return List.copyOf(leftOutIds);
     }
 
     public int dayCount() {

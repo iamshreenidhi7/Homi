@@ -113,7 +113,7 @@ These value lists are reused by several tables. Every check constraint that uses
 | `unit` | `G`, `KG`, `ML`, `L`, `PCS`, `PACKET`, `DOZEN`, `TBSP`, `TSP` (FR-PAN-03) |
 | `storage_location` | `FRIDGE`, `FREEZER`, `SHELF` |
 | `clothing_category` | `TOP`, `BOTTOM`, `DRESS`, `KURTA_SET`, `OUTERWEAR`, `FOOTWEAR`, `ACCESSORY` |
-| `clothing_type` (ADR 0032) | Top: `CASUAL_TEE`, `CROP_TOP`, `FITTED_TOP`, `SHORT_KURTI`, `LONG_KURTI`, `KURTA`, `OTHER_TOP`. Outerwear: `JACKET`, `BLAZER`, `PULLOVER`, `SWEATER_HOODIE`, `COAT`. Accessory: `EARRINGS`, `BRACELET`, `RING`, `NECKLACE`, `OTHER_JEWELLERY`, `BAG`, `SCARF`, `CAP`, `GLOVES`, `OTHER_ACCESSORY` |
+| `clothing_type` (ADR 0032) | Top: `CASUAL_TEE`, `CROP_TOP`, `FITTED_TOP`, `SHORT_KURTI`, `LONG_KURTI`, `KURTA`, `HOODIE`, `OTHER_TOP`. Outerwear: `JACKET`, `BLAZER`, `PULLOVER`, `SWEATER_HOODIE`, `COAT`. Accessory: `EARRINGS`, `BRACELET`, `RING`, `NECKLACE`, `OTHER_JEWELLERY`, `BAG`, `SCARF`, `CAP`, `GLOVES`, `OTHER_ACCESSORY` |
 | `clothing_colour` | `BLACK`, `WHITE`, `GREY`, `NAVY`, `BLUE`, `LIGHT_BLUE`, `GREEN`, `OLIVE`, `RED`, `MAROON`, `PINK`, `YELLOW`, `ORANGE`, `BROWN`, `BEIGE` (15, per FR-WARD-01) |
 | `occasion` | `COLLEGE_OFFICE`, `CASUAL`, `PARTY`, `FORMAL`, `ETHNIC_FESTIVE`, `GYM` |
 | `season` | `SUMMER`, `MONSOON`, `WINTER`, `ALL` |
@@ -661,7 +661,7 @@ Clothing items are never shared, but `household_id` is kept so that deleting a h
 
 #### `weather_cities` and `trips` (ADR 0032)
 
-`weather_cities` has one row per user: the city whose forecast is used for outfits. `trips` holds a trip's city, dates, bag, one occasion per day and the packing-list keys ticked off. Outfits and packing lists are computed on read and never stored. Both tables have `user_id` and `household_id` (**Delete: cascade**), and are deleted by the application when a member leaves the household. Columns and constraints: `V2026_12_25_2230__wardrobe_smart_tags_weather_trips.sql`.
+`weather_cities` has one row per user: the city whose forecast is used for outfits. `trips` holds a trip's city, dates, bag, one occasion per day, the packing-list keys ticked off, the pieces the user picked per day (`chosen_outfits`, jsonb of date → item IDs) and the pieces that stay home (`left_out_ids`). Other outfits and the packing list are computed on read. Once the suitcase is packed, `packed_outfits` holds every day's item IDs, in the same form; it is null until then and again after unpacking. IDs of clothes deleted since are ignored. Both tables have `user_id` and `household_id` (**Delete: cascade**), and are deleted by the application when a member leaves the household. Columns and constraints: `V2026_12_25_2230__wardrobe_smart_tags_weather_trips.sql` and `V2026_12_26_1100__wardrobe_hoodies_and_trip_choices.sql`.
 
 #### `outfits`
 

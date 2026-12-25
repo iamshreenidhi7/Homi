@@ -6,11 +6,12 @@ import { ClothingPhoto } from './ClothingPhoto';
 import { itemName } from './itemName';
 import { OutfitExtras } from './OutfitExtras';
 import { ProsAndCons } from './ProsAndCons';
-import { MAX_ACCESSORIES, useOutfitExtras } from './useOutfitExtras';
+import { MAX_ACCESSORIES } from './outfitPieces';
+import { useOutfitExtras } from './useOutfitExtras';
 import styles from './wardrobe.module.css';
 
 /**
- * One outfit option: the clothes, how well it does on each attribute, pros and cons, and what can be added
+ * One outfit option: the clothes, how well it suits the occasion and the weather, pros and cons, and what can be added
  * (DESIGN §7.12, S26). `actions` gets the clothes with the user's own additions.
  */
 export function OutfitOptionCard({ option, actions }: { option: OutfitOption; actions: (items: ClothingItem[]) => ReactNode }) {
