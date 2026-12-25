@@ -4,10 +4,12 @@ import com.homi.wardrobe.application.WardrobeViews.ClothingItemView;
 import com.homi.wardrobe.domain.BagSize;
 import com.homi.wardrobe.domain.ClothingCategory;
 import com.homi.wardrobe.domain.ClothingColour;
+import com.homi.wardrobe.domain.ClothingType;
 import com.homi.wardrobe.domain.DayWeather;
 import com.homi.wardrobe.domain.DayWeather.Condition;
 import com.homi.wardrobe.domain.DayWeather.Source;
 import com.homi.wardrobe.domain.Occasion;
+import com.homi.wardrobe.domain.OutfitExtras.Fit;
 import com.homi.wardrobe.domain.Place;
 import com.homi.wardrobe.domain.Stylist.Aspect;
 import com.homi.wardrobe.domain.StylePriority;
@@ -54,7 +56,17 @@ public final class StylistViews {
 
     @Schema(name = "OutfitOption")
     public record OptionView(String title, List<ClothingItemView> items, int score, List<AspectView> aspects,
-                             List<String> pros, List<String> cons) {
+                             List<String> pros, List<String> cons, List<ExtraView> extras) {
+    }
+
+    /**
+     * A layer or accessory that can be added to the outfit.
+     *
+     * @param items what the user owns, best first; empty when {@code idea} says what to look for
+     */
+    @Schema(name = "OutfitExtra")
+    public record ExtraView(ClothingCategory category, @Nullable ClothingType clothingType, Fit fit, String reason,
+                            List<ClothingItemView> items, @Nullable String idea) {
     }
 
     @Schema(name = "WardrobeGap")
@@ -65,9 +77,14 @@ public final class StylistViews {
         }
     }
 
-    /** What the request was understood as, so the user can correct it. */
+    /**
+     * What the request was understood as, so the user can correct it.
+     *
+     * @param occasionGuessed the user's words named no occasion HOMI knows, so the day's usual one was used
+     */
     @Schema(name = "UnderstoodRequest")
-    public record UnderstoodView(Occasion occasion, LocalDate date, List<StylePriority> priorities,
+    public record UnderstoodView(Occasion occasion, boolean occasionGuessed, LocalDate date,
+                                 List<StylePriority> priorities,
                                  @Nullable ClothingColour colour) {
     }
 

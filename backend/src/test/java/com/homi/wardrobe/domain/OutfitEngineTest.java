@@ -139,6 +139,25 @@ class OutfitEngineTest {
     }
 
     @Test
+    void oneMainPieceMayComeFromARelatedOccasion() {
+        Piece top = piece(ClothingCategory.TOP, ClothingColour.WHITE);
+        Piece bottom = piece(ClothingCategory.BOTTOM, ClothingColour.NAVY);
+        Piece shoes = piece(ClothingCategory.FOOTWEAR, ClothingColour.BLACK);
+
+        assertThat(OutfitEngine.isValidOutfit(List.of(top, bottom, tagged(shoes, Occasion.CASUAL)), OFFICE)).isTrue();
+        assertThat(OutfitEngine.isValidOutfit(List.of(top, bottom, tagged(shoes, Occasion.GYM)), OFFICE)).isFalse();
+        assertThat(OutfitEngine.isValidOutfit(List.of(top, tagged(bottom, Occasion.CASUAL),
+                tagged(shoes, Occasion.CASUAL)), OFFICE)).isFalse();
+        assertThat(OutfitEngine.isValidOutfit(List.of(top, bottom, shoes,
+                tagged(piece(ClothingCategory.ACCESSORY, ClothingColour.BLACK), Occasion.CASUAL)), OFFICE)).isFalse();
+    }
+
+    private static Piece tagged(Piece piece, Occasion occasion) {
+        return new Piece(piece.id(), piece.category(), piece.type(), piece.colour(), Set.of(occasion),
+                piece.seasons(), piece.lastWornOn());
+    }
+
+    @Test
     void aKurtaSetIsWornLikeADress() {
         Piece set = piece(ClothingCategory.KURTA_SET, ClothingColour.MAROON);
         Piece shoes = piece(ClothingCategory.FOOTWEAR, ClothingColour.BROWN);

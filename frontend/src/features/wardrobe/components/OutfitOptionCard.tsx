@@ -1,15 +1,21 @@
 import type { ReactNode } from 'react';
-import type { OutfitOption } from '@/api/contract';
+import type { ClothingItem, OutfitOption } from '@/api/contract';
 import { Badge, Card, ProgressBar } from '@/design-system';
 import { STYLE_ASPECT_LABELS } from '@/lib/format/labels';
 import { ClothingPhoto } from './ClothingPhoto';
 import { itemName } from './itemName';
+import { OutfitExtras } from './OutfitExtras';
 import { ProsAndCons } from './ProsAndCons';
+import { MAX_ACCESSORIES, useOutfitExtras } from './useOutfitExtras';
 import styles from './wardrobe.module.css';
 
-/** One outfit option: the clothes, how well it does on each attribute, pros and cons (DESIGN §7.12, S26). */
-export function OutfitOptionCard({ option, actions }: { option: OutfitOption; actions: ReactNode }) {
-  const names = option.items.map(itemName).join(', ');
+/**
+ * One outfit option: the clothes, how well it does on each attribute, pros and cons, and what can be added
+ * (DESIGN §7.12, S26). `actions` gets the clothes with the user's own additions.
+ */
+export function OutfitOptionCard({ option, actions }: { option: OutfitOption; actions: (items: ClothingItem[]) => ReactNode }) {
+  const { items, toggle, isChosen, isChanged, isFull } = useOutfitExtras(option);
+  const names = items.map(itemName).join(', ');
   return (
     <Card as="li" className={styles.optionCard}>
       <div className={styles.optionHead}>
@@ -17,7 +23,7 @@ export function OutfitOptionCard({ option, actions }: { option: OutfitOption; ac
         <Badge tone={option.score >= 75 ? 'success' : option.score >= 50 ? 'info' : 'attention'}>{option.score}% match</Badge>
       </div>
       <div className={styles.outfitPhotos} role="img" aria-label={`Outfit: ${names}`}>
-        {option.items.map((i) => (
+        {items.map((i) => (
           <ClothingPhoto key={i.id} item={i} size={24} />
         ))}
       </div>
@@ -35,7 +41,12 @@ export function OutfitOptionCard({ option, actions }: { option: OutfitOption; ac
         ))}
       </dl>
       <ProsAndCons pros={option.pros} cons={option.cons} />
-      <div className={styles.outfitActions}>{actions}</div>
+      <OutfitExtras title="Layers you can add" extras={option.extras.filter((e) => e.category === 'OUTERWEAR')} isChosen={isChosen} onToggle={toggle} />
+      <OutfitExtras title="Accessories you can add" extras={option.extras.filter((e) => e.category === 'ACCESSORY')} isChosen={isChosen} onToggle={toggle} />
+      <p className="t-small t-secondary" role="status" style={{ margin: 0 }}>
+        {isFull ? `An outfit can have up to ${MAX_ACCESSORIES} accessories. Take one off first.` : isChanged ? 'You changed this outfit. The match, pros and cons are for the original.' : null}
+      </p>
+      <div className={styles.outfitActions}>{actions(items)}</div>
     </Card>
   );
 }

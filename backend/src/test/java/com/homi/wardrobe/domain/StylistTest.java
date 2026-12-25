@@ -12,6 +12,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.homi.wardrobe.domain.Stylist.Aspect;
 import com.homi.wardrobe.domain.Stylist.Option;
 import com.homi.wardrobe.domain.Stylist.Options;
+import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
@@ -105,6 +106,39 @@ class StylistTest {
                     .map(Garment::colour).toList()));
         }
         assertThat(bodies).hasSize(3);
+    }
+
+    @Test
+    void theOccasionBeatsTheWeatherAndFreshness() {
+        Occasion office = Occasion.COLLEGE_OFFICE;
+        Garment woolDress = worn(garment("Wool office dress", ClothingCategory.DRESS, ClothingColour.NAVY,
+                Warmth.WARM, office), TODAY.minusDays(4));
+        Garment linenDress = garment("Linen dress", ClothingCategory.DRESS, ClothingColour.NAVY, Warmth.LIGHT,
+                office, CASUAL, Occasion.PARTY, Occasion.GYM);
+        Garment flats = garment("Brown flats", ClothingCategory.FOOTWEAR, ClothingColour.BROWN, Warmth.LIGHT,
+                office, CASUAL, Occasion.PARTY, Occasion.GYM);
+
+        List<Option> options = Stylist.options(List.of(woolDress, linenDress, flats),
+                StyleRequest.forOccasion(office), Optional.of(weather(TODAY, 36, 0)), TODAY, 0).options();
+
+        assertThat(options).hasSize(2);
+        Stylist.Look first = options.get(0).look();
+        Stylist.Look second = options.get(1).look();
+        assertThat(first.pieces()).contains(woolDress);
+        assertThat(first.pros().get(0)).isEqualTo("Every piece is meant for this occasion");
+        assertThat(second.aspects().get(Aspect.WEATHER)).isGreaterThan(first.aspects().get(Aspect.WEATHER));
+        assertThat(second.aspects().get(Aspect.FRESHNESS)).isGreaterThan(first.aspects().get(Aspect.FRESHNESS));
+    }
+
+    @Test
+    void weatherAndFreshnessDecideBetweenEquallyFittingOutfits() {
+        Garment linen = garment("Linen tee", ClothingCategory.TOP, ClothingColour.WHITE, Warmth.LIGHT, CASUAL);
+        Garment wool = garment("Wool tee", ClothingCategory.TOP, ClothingColour.WHITE, Warmth.WARM, CASUAL);
+        assertThat(best(List.of(linen, wool, shorts, sneakers), request(), 35, 0).pieces()).contains(linen);
+        assertThat(best(List.of(linen, wool, jeans, sneakers), request(), 5, 0).pieces()).contains(wool);
+
+        Garment wornLinen = worn(linen, TODAY.minusDays(4));
+        assertThat(best(List.of(wornLinen, tee, shorts, sneakers), request(), 35, 0).pieces()).contains(tee);
     }
 
     @Test

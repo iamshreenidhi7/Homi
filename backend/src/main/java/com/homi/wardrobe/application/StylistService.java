@@ -3,6 +3,7 @@ package com.homi.wardrobe.application;
 import com.homi.common.error.ValidationException;
 import com.homi.wardrobe.application.StylistViews.AspectView;
 import com.homi.wardrobe.application.StylistViews.CityView;
+import com.homi.wardrobe.application.StylistViews.ExtraView;
 import com.homi.wardrobe.application.StylistViews.GapView;
 import com.homi.wardrobe.application.StylistViews.OptionView;
 import com.homi.wardrobe.application.StylistViews.OptionsView;
@@ -13,6 +14,8 @@ import com.homi.wardrobe.domain.ClothingItem;
 import com.homi.wardrobe.domain.DayWeather;
 import com.homi.wardrobe.domain.Garment;
 import com.homi.wardrobe.domain.Occasion;
+import com.homi.wardrobe.domain.OutfitExtras;
+import com.homi.wardrobe.domain.OutfitExtras.Extra;
 import com.homi.wardrobe.domain.StylePriority;
 import com.homi.wardrobe.domain.StyleRequest;
 import com.homi.wardrobe.domain.StyleRequestParser;
@@ -34,6 +37,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * Outfit options for a request, a day and its weather (ADR 0032). Not transactional on purpose:
@@ -69,6 +73,8 @@ public class StylistService {
             throw ValidationException.ofField("date", "OUT_OF_RANGE", "Pick a day in the next two weeks.");
         }
         Occasion occasion = Optional.ofNullable(wish.occasion()).or(words::occasion).orElse(usualOccasion(date));
+        boolean guessed = wish.occasion() == null && words.occasion().isEmpty()
+                && wish.text() != null && !wish.text().isBlank();
         Set<StylePriority> priorities = EnumSet.noneOf(StylePriority.class);
         priorities.addAll(words.priorities());
         priorities.addAll(wish.priorities() == null ? Set.of() : wish.priorities());
@@ -83,23 +89,27 @@ public class StylistService {
         Stylist.Options result = Stylist.options(garments, request, day, date, wish.page());
         Map<UUID, ClothingItem> byId = byId(clothes);
         return new OptionsView(
-                new UnderstoodView(occasion, date, priorities.stream().sorted().toList(),
+                new UnderstoodView(occasion, guessed, date, priorities.stream().sorted().toList(),
                         request.colour().orElse(null)),
                 city.map(value -> CityView.of(value.getName(), value.getPlace())).orElse(null),
                 day.map(WeatherView::of).orElse(null),
-                result.options().stream().map(option -> view(option.title(), option.look(), byId)).toList(),
+                result.options().stream().map(option -> view(option.title(), option.look(), byId,
+                        OutfitExtras.of(option.look().pieces(), garments, occasion, day))).toList(),
                 result.missingCategories(),
                 WardrobeGaps.find(garments, request, day, result.missingCategories(), result.options().size()).stream()
                         .map(GapView::of).toList());
     }
 
-    OptionView view(String title, Look look, Map<UUID, ClothingItem> byId) {
+    OptionView view(String title, Look look, Map<UUID, ClothingItem> byId, List<Extra> extras) {
         return new OptionView(title,
                 look.pieces().stream().map(garment -> mapper.view(byId.get(garment.piece().id()))).toList(),
                 look.score(),
                 look.aspects().entrySet().stream().sorted(Map.Entry.comparingByKey())
                         .map(entry -> new AspectView(entry.getKey(), entry.getValue())).toList(),
-                look.pros(), look.cons());
+                look.pros(), look.cons(), extras.stream().map(extra -> new ExtraView(extra.category(),
+                        extra.type().orElse(null), extra.fit(), extra.reason(),
+                        extra.owned().stream().map(garment -> mapper.view(byId.get(garment.piece().id()))).toList(),
+                        extra.idea().map(StringUtils::capitalize).orElse(null))).toList());
     }
 
     static Map<UUID, ClothingItem> byId(List<ClothingItem> clothes) {

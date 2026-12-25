@@ -169,7 +169,53 @@ describe('outfit options (S26, US-64)', () => {
     await userEvent.click(await sheet.findByRole('option', { name: /Pune/ }));
     await userEvent.click(sheet.getByRole('button', { name: 'Save city' }));
     expect(await screen.findByText('Pune, today')).toBeInTheDocument();
-    expect(screen.getByText(/feels like 27°/)).toBeInTheDocument();
+    const panel = within(screen.getByRole('region', { name: 'Weather' }));
+    expect(panel.getByText('27°C')).toBeInTheDocument();
+    expect(panel.getByText('18° to 29°')).toBeInTheDocument();
+    expect(panel.getByText('Chance of rain')).toBeInTheDocument();
+  });
+
+  it('says so when it cannot tell the occasion', async () => {
+    open('/wardrobe/outfits');
+    await userEvent.type(await screen.findByLabelText('What are you dressing for?'), 'something nice');
+    await userEvent.click(screen.getByRole('button', { name: 'Get outfits' }));
+    expect(await screen.findByText(/couldn't tell the occasion/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Party' }));
+    await waitFor(() => expect(screen.queryByText(/couldn't tell the occasion/)).not.toBeInTheDocument());
+  });
+
+  it('adds layers and accessories to an outfit, within the limits', async () => {
+    const extra = (name: string, category: ClothingRec['category'], clothingType: ClothingRec['clothingType']) =>
+      db.clothes.push({ ...db.clothes[0], id: name, name, category, clothingType, occasions: ['COLLEGE_OFFICE'], lastWornOn: today() });
+    extra('Silver studs', 'ACCESSORY', 'EARRINGS');
+    extra('Gold hoops', 'ACCESSORY', 'EARRINGS');
+    extra('Tan tote', 'ACCESSORY', 'BAG');
+    extra('Thin band', 'ACCESSORY', 'RING');
+    extra('Fine chain', 'ACCESSORY', 'NECKLACE');
+    extra('Navy blazer', 'OUTERWEAR', 'BLAZER');
+    open('/wardrobe/outfits');
+    await userEvent.type(await screen.findByLabelText('What are you dressing for?'), 'office today');
+    await userEvent.click(screen.getByRole('button', { name: 'Get outfits' }));
+    await screen.findAllByRole('button', { name: 'Navy blazer' });
+    const card = within(within(screen.getByRole('list', { name: 'Outfit ideas' })).getByRole('heading', { name: 'Best overall' }).closest('li') as HTMLElement);
+    const chip = (name: string) => card.getByRole('button', { name });
+    const watch = card.queryByRole('button', { name: 'Black watch' });
+    if (watch?.getAttribute('aria-pressed') === 'true') await userEvent.click(watch);
+
+    expect(card.getByText('Idea: A denim or bomber jacket')).toBeInTheDocument();
+    await userEvent.click(chip('Navy blazer'));
+    await userEvent.click(chip('Silver studs'));
+    await userEvent.click(chip('Gold hoops'));
+    expect(chip('Silver studs')).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(chip('Tan tote'));
+    await userEvent.click(chip('Thin band'));
+    await userEvent.click(chip('Fine chain'));
+    expect(card.getByText(/up to 3 accessories/)).toBeInTheDocument();
+    expect(chip('Fine chain')).toHaveAttribute('aria-pressed', 'false');
+    await expectNoAxeViolations();
+
+    await userEvent.click(card.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(db.outfits.some((o) => ['Navy blazer', 'Gold hoops', 'Tan tote', 'Thin band'].every((id) => o.itemIds.includes(id)))).toBe(true));
   });
 
   it('says what to upload when no outfit is possible', async () => {

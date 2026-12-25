@@ -1040,7 +1040,7 @@ Rules: cards with nothing to show are hidden (except What's Next). No charts.
 
 **S25 Clothing (sheet):** adding asks for photos (up to 12 of one kind), the category and, for tops, outerwear and accessories, the kind (accessories are split into Jewellery and Other accessories), then lists what HOMI saw with an edit button each. Editing shows the photo, category and kind chips, colour swatches, occasions, seasons, warmth, "Good in the rain" and name (ADR 0032).
 
-**S26 Outfit options:** a request box ("What are you dressing for?"), then controls that show what HOMI understood: occasion, wishes, day and colour. A weather strip with the city. Up to 3 cards with photos, a bar per attribute, pros and cons, "Wear today" (today only) and "Save"; "Show other options" below. "Worth adding to your wardrobe" lists missing pieces with an Upload button (FR-WARD-07).
+**S26 Outfit options:** a request box ("What are you dressing for?"), then a weather panel for the city and day (feels like, condition, low and high, chance of rain, wind), then controls that show what HOMI understood: occasion, wishes, day and colour. A note says when the occasion had to be guessed. Up to 3 cards with photos, a bar per attribute, pros and cons, "Layers you can add" and "Accessories you can add" (owned pieces as chips, ideas for the rest), "Wear today" (today only) and "Save"; "Show other options" below. "Worth adding to your wardrobe" lists missing pieces with an Upload button (FR-WARD-07).
 
 **S27 Saved outfits:** list of outfit cards with last-worn date; overflow menu to remove.
 

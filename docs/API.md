@@ -547,9 +547,11 @@ Endpoints that can trigger intelligence rules (Section 9.3) return an `ActionRes
 
 **`OutfitSuggestionsResponse`** (R/O): `suggestions` (0–3), `missingCategories` (array of `clothing_category`, FR-WARD-07), `weather` (`{ condition, temperatureC, source }` or null).
 
-**`OutfitOptionsResponse`** (R/O, ADR 0032): `understood` (`{ occasion, date, priorities, colour }`), `city` and `weather` (or null), `options` (0–3 `OutfitOption`), `missingCategories`, `gaps` (`{ category, title, reason }`: what to add to the wardrobe), `warnings`.
+**`OutfitOptionsResponse`** (R/O, ADR 0032): `understood` (`{ occasion, occasionGuessed, date, priorities, colour }`; `occasionGuessed` when the text named no known occasion), `city` and `weather` (or null), `options` (0–3 `OutfitOption`), `missingCategories`, `gaps` (`{ category, title, reason }`: what to add to the wardrobe), `warnings`.
 
-**`OutfitOption`** (R/O): `title`, `items`, `score` (0–100), `aspects` (`{ aspect, score }` for `WEATHER`, `COLOUR`, `OCCASION`, `FRESHNESS`, `REQUEST`), `pros`, `cons` (at least 1).
+**`OutfitOption`** (R/O): `title`, `items`, `score` (0–100), `aspects` (`{ aspect, score }`, most important first: `OCCASION`, `WEATHER`, `FRESHNESS`, `REQUEST`, `COLOUR`), `pros`, `cons` (at least 1), `extras` (`OutfitExtra`; empty for trips).
+
+**`OutfitExtra`** (R/O): a layer or accessory that can be added: `category`, `clothingType` (or null), `fit` (`RECOMMENDED`, `OPTIONAL`, `NOT_TODAY`), `reason`, `items` (up to 4 owned pieces), `idea` (what to look for, only when `items` is empty).
 
 **`DayWeather`** (R/O): `date`, `condition`, `minC`, `maxC`, `feelsLikeC`, `rainChance` (null for `TYPICAL`), `windKph`, `source` (`FORECAST`, or `TYPICAL`: the same date last year).
 

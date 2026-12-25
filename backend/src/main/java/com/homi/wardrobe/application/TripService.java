@@ -130,7 +130,8 @@ public class TripService {
                 trip.getEndsOn(), trip.getBag(),
                 plan.days().stream().map(day -> new TripDayView(day.day().date(), day.day().occasion(),
                         day.day().weather().map(WeatherView::of).orElse(null),
-                        day.look().map(look -> stylist.view("Day outfit", look, byId)).orElse(null))).toList(),
+                        day.look().map(look -> stylist.view("Day outfit", look, byId, List.of()))
+                                .orElse(null))).toList(),
                 plan.clothes().stream().map(item -> new PackedClothingView(item.garment().piece().id().toString(),
                         mapper.view(byId.get(item.garment().piece().id())), item.wornDates(), item.wornInTransit()))
                         .toList(),

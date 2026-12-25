@@ -6,6 +6,7 @@ import type {
   ClothingItem,
   DayWeather,
   Occasion,
+  OutfitExtra,
   OutfitOption,
   OutfitOptionsRequest,
   OutfitOptionsResponse,
@@ -60,7 +61,8 @@ function understand(b: OutfitOptionsRequest): OutfitOptionsResponse['understood'
     (has('party') ? 'PARTY' : has('wedding', 'puja', 'diwali') ? 'ETHNIC_FESTIVE' : has('interview', 'formal') ? 'FORMAL' : has('gym') ? 'GYM' : has('office', 'college') ? 'COLLEGE_OFFICE' : ['SAT', 'SUN'].includes(weekdayCode(date)) ? 'CASUAL' : 'COLLEGE_OFFICE');
   const wishes: StylePriority[] = [...(has('comfy', 'comfortable') ? (['COMFORT'] as const) : []), ...(has('warm') ? (['WARMTH'] as const) : [])];
   const colour = (Object.keys(COLOUR_LABELS) as (keyof typeof COLOUR_LABELS)[]).find((c) => has(` ${COLOUR_LABELS[c].toLowerCase()} `));
-  return { occasion, date, priorities: Array.from(new Set([...wishes, ...(b.priorities ?? [])])), colour: b.colour ?? colour ?? null };
+  const occasionGuessed = !b.occasion && Boolean(b.text?.trim()) && !has('party', 'wedding', 'puja', 'diwali', 'interview', 'formal', 'gym', 'office', 'college');
+  return { occasion, occasionGuessed, date, priorities: Array.from(new Set([...wishes, ...(b.priorities ?? [])])), colour: b.colour ?? colour ?? null };
 }
 
 function toOption(items: ClothingItem[], index: number, occasion: Occasion, weather: DayWeather | null): OutfitOption {
@@ -70,14 +72,45 @@ function toOption(items: ClothingItem[], index: number, occasion: Occasion, weat
     items,
     score: 88 - index * 9 - (isWet ? 10 : 0),
     aspects: [
-      ...(weather ? [{ aspect: 'WEATHER' as const, score: isWet ? 45 : 90 }] : []),
-      { aspect: 'COLOUR', score: 92 - index * 8 },
       { aspect: 'OCCASION', score: 100 },
+      ...(weather ? [{ aspect: 'WEATHER' as const, score: isWet ? 45 : 90 }] : []),
       { aspect: 'FRESHNESS', score: items.some((i) => i.lastWornOn) ? 60 : 100 },
+      { aspect: 'COLOUR', score: 92 - index * 8 },
     ],
     pros: [`Everything here suits ${OCCASION_LABELS[occasion].toLowerCase()}`, ...(weather && !isWet ? [`Comfortable at ${weather.feelsLikeC}°`] : [])],
     cons: isWet ? ["Rain is likely and nothing here is rain-ready"] : ['No statement piece, so it looks understated'],
+    extras: [],
   };
+}
+
+const IDEAS: [ClothingType, string][] = [
+  ['JACKET', 'A denim or bomber jacket'],
+  ['BLAZER', 'A tailored blazer'],
+  ['SWEATER_HOODIE', 'A soft sweater or hoodie'],
+  ['EARRINGS', 'Small studs or hoops'],
+  ['BRACELET', 'A slim bracelet'],
+  ['RING', 'A simple band'],
+  ['NECKLACE', 'A fine chain or pendant'],
+  ['BAG', 'A sling or tote bag'],
+  ['SCARF', 'A light printed scarf'],
+  ['CAP', 'A baseball cap or sun hat'],
+  ['OTHER_ACCESSORY', 'A watch or a belt'],
+];
+const LAYERS: ClothingType[] = ['JACKET', 'BLAZER', 'SWEATER_HOODIE'];
+
+function extrasFor(userId: string, occasion: Occasion): OutfitExtra[] {
+  return IDEAS.map(([clothingType, idea]) => {
+    const items = db.clothes.filter((c) => c.userId === userId && c.clothingType === clothingType && c.occasions.includes(occasion)).map(stripUser);
+    const isLayer = LAYERS.includes(clothingType);
+    return {
+      category: isLayer ? 'OUTERWEAR' : 'ACCESSORY',
+      clothingType,
+      fit: clothingType === 'JACKET' ? 'RECOMMENDED' : 'OPTIONAL',
+      reason: isLayer ? 'An optional layer if it turns cooler' : 'A small finishing touch',
+      items,
+      idea: items.length ? null : idea,
+    };
+  });
 }
 
 const gapFor = (category: ClothingCategory, occasion: Occasion): WardrobeGap => ({
@@ -182,7 +215,7 @@ export const smartWardrobeHandlers = [
       understood,
       city,
       weather,
-      options: found.suggestions.map((s, i) => toOption(s.items, i, understood.occasion, weather)),
+      options: found.suggestions.map((s, i) => ({ ...toOption(s.items, i, understood.occasion, weather), extras: extrasFor(user.id, understood.occasion) })),
       missingCategories: found.missingCategories,
       gaps: gapsFor(user.id, understood.occasion, found.missingCategories, weather?.condition === 'RAIN'),
       warnings: [],

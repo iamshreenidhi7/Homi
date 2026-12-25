@@ -195,7 +195,7 @@ public class OutfitService implements OutfitQueryService, OutfitCommandService {
         Set<UUID> distinct = new LinkedHashSet<>(itemIds);
         if (distinct.size() != itemIds.size() || distinct.size() < OutfitEngine.MIN_PIECES
                 || distinct.size() > OutfitEngine.MAX_PIECES) {
-            throw ValidationException.ofField("clothingItemIds", "OUT_OF_RANGE", "Pick 2 to 5 different items.");
+            throw ValidationException.ofField("clothingItemIds", "OUT_OF_RANGE", "Pick 2 to 7 different items.");
         }
         List<ClothingItem> pieces = items.findByHouseholdIdAndUserIdAndIdIn(householdId, userId, distinct);
         if (pieces.size() != distinct.size()) {
@@ -203,7 +203,7 @@ public class OutfitService implements OutfitQueryService, OutfitCommandService {
         }
         if (!OutfitEngine.isValidOutfit(pieces.stream().map(WardrobeMapper::piece).toList(), occasion)) {
             throw ValidationException.ofField("clothingItemIds", "INVALID_VALUE",
-                    "Pick a top, bottom and footwear, or a dress and footwear, that suit the occasion.");
+                    "Pick a top, bottom and shoes, or a dress or set and shoes, that suit the occasion.");
         }
         return pieces;
     }

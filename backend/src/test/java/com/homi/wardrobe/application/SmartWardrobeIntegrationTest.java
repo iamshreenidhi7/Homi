@@ -115,6 +115,40 @@ class SmartWardrobeIntegrationTest extends IntegrationTest {
     }
 
     @Test
+    void anOptionWithABorrowedPieceAndAddedExtrasCanBeWorn() throws Exception {
+        upload("TOP", "FITTED_TOP", photo(new Color(0x101012)));
+        upload("DRESS", photo(new Color(0x101012)));
+        upload("BOTTOM", photo(new Color(0x101012)));
+        JsonNode shoes = upload("FOOTWEAR", photo(new Color(0x101012)));
+        upload("ACCESSORY", "EARRINGS", photo(new Color(0xF2CC40)));
+        upload("ACCESSORY", "GLOVES", photo(new Color(0x101012)));
+        mvc.perform(api.asJson(patch("/api/v1/wardrobe/items/" + shoes.get("id").asText()), owner,
+                Map.of("occasions", List.of("PARTY")))).andExpect(status().isOk());
+
+        JsonNode answer = api.read(mvc.perform(api.asJson(post("/api/v1/outfits/options"), owner,
+                        Map.of("text", "brunch with friends")))
+                .andExpect(jsonPath("$.understood.occasionGuessed").value(false))
+                .andReturn().getResponse());
+        assertThat(answer.get("options")).isEmpty();
+        JsonNode party = api.read(mvc.perform(api.asJson(post("/api/v1/outfits/options"), owner,
+                        Map.of("text", "birthday today")))
+                .andExpect(jsonPath("$.understood.occasion").value("PARTY"))
+                .andReturn().getResponse()).get("options").get(0);
+        assertThat(party.get("aspects").get(0).get("aspect").asText()).isEqualTo("OCCASION");
+        assertThat(party.get("extras").findValuesAsText("clothingType"))
+                .contains("BLAZER", "BAG", "NECKLACE", "EARRINGS");
+
+        java.util.Set<String> ids = new java.util.LinkedHashSet<>();
+        party.get("items").forEach(item -> ids.add(item.get("id").asText()));
+        party.get("extras").forEach(extra -> extra.get("items").forEach(item -> ids.add(item.get("id").asText())));
+        mvc.perform(api.asJson(post("/api/v1/outfits/wear"), owner,
+                Map.of("clothingItemIds", ids, "occasion", "PARTY"))).andExpect(status().isOk());
+
+        mvc.perform(api.asJson(post("/api/v1/outfits/options"), owner, Map.of("text", "something nice")))
+                .andExpect(jsonPath("$.understood.occasionGuessed").value(true));
+    }
+
+    @Test
     void anUnreadableOrWrongFileIsHandled() throws Exception {
         byte[] brokenPng = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D};
         assertThat(upload("BOTTOM", brokenPng).get("needsReview").asBoolean()).isTrue();

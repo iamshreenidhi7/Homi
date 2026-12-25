@@ -79,7 +79,7 @@ public final class OutfitEngine {
      */
     public static boolean isValidOutfit(Collection<Piece> pieces, Occasion occasion) {
         if (pieces.size() < MIN_PIECES || pieces.size() > MAX_PIECES
-                || pieces.stream().anyMatch(piece -> !piece.occasions().contains(occasion))) {
+                || !suitsOccasion(pieces, occasion)) {
             return false;
         }
         Map<ClothingCategory, Long> counts = pieces.stream()
@@ -94,6 +94,14 @@ public final class OutfitEngine {
         boolean bottom = counts.containsKey(ClothingCategory.BOTTOM);
         long onePieces = counts.keySet().stream().filter(ClothingCategory::isOnePiece).count();
         return onePieces > 0 ? onePieces == 1 && !top && !bottom : top && bottom;
+    }
+
+    /** One main piece may come from a related occasion, as in the stylist's last-resort outfits. */
+    private static boolean suitsOccasion(Collection<Piece> pieces, Occasion occasion) {
+        List<Piece> others = pieces.stream().filter(piece -> !piece.occasions().contains(occasion)).toList();
+        return others.isEmpty() || others.size() == 1 && others.stream().allMatch(piece ->
+                piece.category() != ClothingCategory.OUTERWEAR && piece.category() != ClothingCategory.ACCESSORY
+                        && piece.occasions().stream().anyMatch(occasion.related()::contains));
     }
 
     private static boolean accessoriesGoTogether(Collection<Piece> pieces) {

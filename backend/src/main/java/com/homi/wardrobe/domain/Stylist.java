@@ -19,7 +19,9 @@ import java.util.stream.Collectors;
  * of FR-WARD-04 still hold: a valid structure, every piece suits the occasion, no clashing colours.
  * Only when those give fewer than {@link #OPTIONS_PER_PAGE} outfits may one piece come from a related
  * occasion, and the cons say so.
- * Weather, recent wear and the user's wishes move an outfit up or down and become its pros and cons.
+ * The occasion comes first: an outfit made for it always ranks above one that only suits it
+ * ({@link Look#occasionTier}). Within the same tier, weather and freshness decide, then the user's wishes and the
+ * colours. Each becomes the outfit's pros and cons.
  */
 public final class Stylist {
 
@@ -27,7 +29,7 @@ public final class Stylist {
     /** Only the best candidates are compared for variety; the rest could never be picked. */
     private static final int MAX_RANKED = 300;
     private static final int MAX_LAYERS = 3;
-    private static final int MAX_REASONS = 4;
+    private static final int MAX_REASONS = 5;
     private static final int SHARED_PIECE_PENALTY = 12;
     private static final int SHARED_EXTRA_PENALTY = 3;
     private static final int GOOD_SCORE = 75;
@@ -38,10 +40,10 @@ public final class Stylist {
     private Stylist() {
     }
 
-    /** What an outfit is judged on. */
+    /** What an outfit is judged on, most important first. */
     public enum Aspect {
-        WEATHER("Best for the weather"), COLOUR("Best colour match"), OCCASION("Most fitting for the occasion"),
-        FRESHNESS("Freshest pick"), REQUEST("Closest to your request");
+        OCCASION("Most fitting for the occasion"), WEATHER("Best for the weather"), FRESHNESS("Freshest pick"),
+        REQUEST("Closest to your request"), COLOUR("Best colour match");
 
         private final String title;
 
@@ -53,6 +55,14 @@ public final class Stylist {
     /** One outfit with its scores (0–100 per aspect and overall) and the reasons for and against it. */
     public record Look(List<Garment> pieces, int score, Map<Aspect, Integer> aspects, List<String> pros,
                        List<String> cons) {
+
+        /** 2 when it is made for the occasion, 1 when it suits it, 0 when a piece is borrowed from another. */
+        int occasionTier(Occasion occasion) {
+            if (pieces.stream().anyMatch(garment -> !isMeantFor(garment, occasion))) {
+                return 0;
+            }
+            return aspects.get(Aspect.OCCASION) >= GOOD_SCORE ? 2 : 1;
+        }
 
         Set<UUID> ids() {
             return pieces.stream().map(garment -> garment.piece().id()).collect(Collectors.toSet());
@@ -91,7 +101,7 @@ public final class Stylist {
         }
         int pages = (ranked.size() + OPTIONS_PER_PAGE - 1) / OPTIONS_PER_PAGE;
         int skip = Math.floorMod(page, pages) * OPTIONS_PER_PAGE;
-        List<Look> varied = pickVaried(ranked, skip + OPTIONS_PER_PAGE);
+        List<Look> varied = pickVaried(ranked, request.occasion(), skip + OPTIONS_PER_PAGE);
         return new Options(titled(varied.subList(skip, varied.size()), skip == 0), List.of());
     }
 
@@ -105,23 +115,12 @@ public final class Stylist {
     /** Outfits with exactly one piece from a related occasion, best first. */
     private static List<Look> nearLooks(Collection<Garment> wardrobe, StyleRequest request,
                                         Optional<DayWeather> weather, LocalDate day) {
-        Set<Occasion> near = EnumSet.copyOf(related(request.occasion()));
+        Set<Occasion> near = EnumSet.copyOf(request.occasion().related());
         near.add(request.occasion());
         List<List<Garment>> bases = bases(byCategory(wardrobe, near)).stream()
                 .filter(base -> base.stream().filter(garment -> !isMeantFor(garment, request.occasion())).count() == 1)
                 .toList();
         return ranked(bases, byCategory(wardrobe, Set.of(request.occasion())), request, weather, day);
-    }
-
-    private static Set<Occasion> related(Occasion occasion) {
-        return switch (occasion) {
-            case COLLEGE_OFFICE -> Set.of(Occasion.FORMAL, Occasion.CASUAL);
-            case CASUAL -> Set.of(Occasion.COLLEGE_OFFICE, Occasion.PARTY);
-            case PARTY -> Set.of(Occasion.CASUAL, Occasion.FORMAL, Occasion.ETHNIC_FESTIVE);
-            case FORMAL -> Set.of(Occasion.COLLEGE_OFFICE);
-            case ETHNIC_FESTIVE -> Set.of(Occasion.PARTY);
-            case GYM -> Set.of(Occasion.CASUAL);
-        };
     }
 
     private static boolean isMeantFor(Garment garment, Occasion occasion) {
@@ -142,7 +141,8 @@ public final class Stylist {
         return bases.stream()
                 .filter(base -> colourScore(base) > ColourCompatibility.CLASH)
                 .map(base -> bestVersion(base, extras, request, weather, day))
-                .sorted(Comparator.comparingInt(Look::score).reversed().thenComparing(Stylist::key))
+                .sorted(Comparator.comparingInt((Look look) -> look.occasionTier(request.occasion()))
+                        .thenComparingInt(Look::score).reversed().thenComparing(Stylist::key))
                 .limit(MAX_RANKED)
                 .toList();
     }
@@ -233,7 +233,7 @@ public final class Stylist {
         };
     }
 
-    private static boolean isDressy(Occasion occasion) {
+    static boolean isDressy(Occasion occasion) {
         return occasion == Occasion.PARTY || occasion == Occasion.ETHNIC_FESTIVE;
     }
 
@@ -245,7 +245,7 @@ public final class Stylist {
         return wet + (weather.get().band() == Band.COLD ? layer.warmth().ordinal() : -layer.warmth().ordinal());
     }
 
-    private static java.util.stream.Stream<Garment> matching(List<Garment> base, List<Garment> extras) {
+    static java.util.stream.Stream<Garment> matching(List<Garment> base, List<Garment> extras) {
         // Gold and silver go with every colour.
         return extras.stream().filter(extra -> extra.isJewellery() || base.stream().allMatch(piece ->
                 ColourCompatibility.score(piece.colour(), extra.colour()) >= ColourCompatibility.OK));
@@ -266,13 +266,13 @@ public final class Stylist {
     static Look judge(List<Garment> pieces, StyleRequest request, Optional<DayWeather> weather, LocalDate day) {
         Reasons reasons = new Reasons();
         Map<Aspect, Integer> aspects = new EnumMap<>(Aspect.class);
+        aspects.put(Aspect.OCCASION, judgeOccasion(pieces, request.occasion(), reasons));
+        weather.ifPresent(value -> aspects.put(Aspect.WEATHER, judgeWeather(pieces, value, reasons)));
+        aspects.put(Aspect.FRESHNESS, judgeFreshness(pieces, day, reasons));
         if (request.hasWishes()) {
             aspects.put(Aspect.REQUEST, judgeRequest(pieces, request, reasons));
         }
-        weather.ifPresent(value -> aspects.put(Aspect.WEATHER, judgeWeather(pieces, value, reasons)));
         aspects.put(Aspect.COLOUR, judgeColour(pieces, reasons));
-        aspects.put(Aspect.OCCASION, judgeOccasion(pieces, request.occasion(), reasons));
-        aspects.put(Aspect.FRESHNESS, judgeFreshness(pieces, day, reasons));
         if (pieces.stream().anyMatch(Garment::needsReview)) {
             reasons.con("Some tags were guessed from the photo, so check them");
         }
@@ -287,10 +287,10 @@ public final class Stylist {
 
     private static int weight(Aspect aspect) {
         return switch (aspect) {
-            case REQUEST -> 35;
-            case WEATHER -> 30;
-            case COLOUR -> 25;
-            case OCCASION, FRESHNESS -> 15;
+            case OCCASION -> 40;
+            case WEATHER, FRESHNESS -> 20;
+            case REQUEST -> 15;
+            case COLOUR -> 10;
         };
     }
 
@@ -364,7 +364,8 @@ public final class Stylist {
 
     private static int judgeOccasion(List<Garment> pieces, Occasion occasion, Reasons reasons) {
         // A piece tagged for few occasions was made for them; one tagged for most is a fallback.
-        double specific = pieces.stream()
+        // Layers and accessories follow the weather, so they don't change how well the outfit fits.
+        double specific = body(pieces).stream()
                 .mapToInt(garment -> 105 - 10 * garment.piece().occasions().size()).average().orElse(70);
         boolean formal = occasion == Occasion.FORMAL || occasion == Occasion.COLLEGE_OFFICE;
         if (formal && pieces.stream().anyMatch(garment -> garment.pattern().filter(pattern ->
@@ -473,13 +474,14 @@ public final class Stylist {
 
     // ---- Variety --------------------------------------------------------------------------------
 
-    /** Picks the best look, then keeps picking the best that differs from those already picked. */
-    private static List<Look> pickVaried(List<Look> ranked, int count) {
+    /** Picks the best look, then the best that differs from it, without giving up a better fit for the occasion. */
+    private static List<Look> pickVaried(List<Look> ranked, Occasion occasion, int count) {
         List<Look> left = new ArrayList<>(ranked);
         List<Look> picked = new ArrayList<>();
         while (picked.size() < count && !left.isEmpty()) {
             Look next = left.stream()
-                    .max(Comparator.comparingInt(look -> look.score() - overlap(look, picked)))
+                    .max(Comparator.comparingInt((Look look) -> look.occasionTier(occasion))
+                            .thenComparingInt(look -> look.score() - overlap(look, picked)))
                     .orElseThrow();
             left.remove(next);
             picked.add(next);
@@ -518,11 +520,11 @@ public final class Stylist {
         return List.copyOf(options);
     }
 
-    private static boolean isExtra(Garment garment) {
+    static boolean isExtra(Garment garment) {
         return garment.category() == ClothingCategory.OUTERWEAR || garment.category() == ClothingCategory.ACCESSORY;
     }
 
-    private static List<Garment> body(List<Garment> pieces) {
+    static List<Garment> body(List<Garment> pieces) {
         return pieces.stream().filter(garment -> !isExtra(garment)).toList();
     }
 
