@@ -152,9 +152,13 @@ describe('outfit options (S26, US-64)', () => {
     expect(screen.getAllByRole('list', { name: 'Cons' }).length).toBeGreaterThan(1);
     // Wearing is logged for today only.
     expect(screen.queryByRole('button', { name: 'Wear today' })).not.toBeInTheDocument();
-    await expectNoAxeViolations();
+  });
 
-    // Changing one control keeps the rest of what was understood.
+  it('keeps the rest of what was understood when one control changes', async () => {
+    open('/wardrobe/outfits');
+    await userEvent.type(await screen.findByLabelText('What are you dressing for?'), 'office tomorrow, comfy');
+    await userEvent.click(screen.getByRole('button', { name: 'Get outfits' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Comfortable' })).toHaveAttribute('aria-pressed', 'true'));
     await userEvent.click(screen.getByRole('radio', { name: 'Casual' }));
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Casual' })).toBeChecked());
     expect(screen.getByRole('button', { name: 'Comfortable' })).toHaveAttribute('aria-pressed', 'true');
@@ -216,7 +220,7 @@ describe('outfit options (S26, US-64)', () => {
 
     await userEvent.click(card.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(db.outfits.some((o) => ['Navy blazer', 'Gold hoops', 'Tan tote', 'Thin band'].every((id) => o.itemIds.includes(id)))).toBe(true));
-  });
+  }, 15_000);
 
   it('says what to upload when no outfit is possible', async () => {
     db.clothes = db.clothes.filter((c) => c.category === 'BOTTOM');

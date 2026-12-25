@@ -46,6 +46,12 @@ const SAME_AS: Record<string, string> = {
   peas: 'green_peas',
 };
 
+/** Dishes whose photo has a longer name. */
+const DISH_SAME_AS: Record<string, string> = {
+  fried_rice: 'veg_fried_rice',
+  arrabbiata: 'penne_arrabbiata',
+};
+
 export function foodSlug(name: string): string {
   return name
     .toLowerCase()
@@ -78,6 +84,6 @@ export function ingredientPhoto(name: string): string | null {
 export function recipePhoto(name: string): string | null {
   const slug = foodSlug(name);
   if (recipeSlugs.has(slug)) return `/food/recipes/${slug}.webp`;
-  const inside = RECIPE_PHOTOS.filter((s) => `_${slug}_`.includes(`_${s}_`)).sort((a, b) => b.length - a.length)[0];
-  return inside ? `/food/recipes/${inside}.webp` : null;
+  const inside = [...RECIPE_PHOTOS, ...Object.keys(DISH_SAME_AS)].filter((s) => `_${slug}_`.includes(`_${s}_`)).sort((a, b) => b.length - a.length)[0];
+  return inside ? `/food/recipes/${DISH_SAME_AS[inside] ?? inside}.webp` : null;
 }

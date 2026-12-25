@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Heart, Pencil, Trash2, Undo2 } from 'lucide-react';
 import type { Recipe } from '@/api/contract';
 import {
@@ -13,7 +13,6 @@ import {
   MatchMeter,
   OverflowMenu,
   PageHeader,
-  QuantityStepper,
   SectionHeading,
   SkeletonBlock,
   SkeletonRows,
@@ -25,17 +24,23 @@ import { isApiError } from '@/lib/errors/ApiError';
 import { errorMessage } from '@/lib/errors/messages';
 import { CUISINE_LABELS, DIET_LABELS, DIFFICULTY_LABELS } from '@/lib/format/labels';
 import { formatDuration } from '@/lib/format/time';
-import { useDeleteRecipe, useFavourite, useRecipe } from '../api/queries';
+import { useDeleteRecipe, useFavourite, useRecipe, type RecipeChoices } from '../api/queries';
+import { readChoices, writeChoices } from '../choices';
 import { AvailabilityList } from '../components/AvailabilityList';
 import { CookThisSheet } from '../components/CookThisSheet';
+import { CustomiseRecipe } from '../components/CustomiseRecipe';
+import { NutritionPanel } from '../components/Nutrition';
 import { RecipeImage } from '../components/RecipeImage';
 import styles from '../components/recipes.module.css';
 
 /** S17 Recipe detail (DESIGN §15.5). */
 export function RecipeDetailPage() {
   const { id = '' } = useParams();
-  const [servings, setServings] = useState<number | undefined>(undefined);
-  const query = useRecipe(id, servings);
+  // In the address, so a planned meal opens the recipe the way it will be cooked and Back keeps the choices.
+  const [params, setParams] = useSearchParams();
+  const { state } = useLocation();
+  const choices = readChoices(params);
+  const query = useRecipe(id, choices);
 
   if (query.isPending) {
     return (
@@ -65,10 +70,16 @@ export function RecipeDetailPage() {
       </div>
     );
   }
-  return <RecipeDetail recipe={query.data} onServingsChange={setServings} />;
+  return (
+    <RecipeDetail
+      recipe={query.data}
+      choices={choices}
+      onChoicesChange={(next) => setParams((p) => writeChoices(p, next), { replace: true, state, preventScrollReset: true })}
+    />
+  );
 }
 
-function RecipeDetail({ recipe, onServingsChange }: { recipe: Recipe; onServingsChange: (n: number) => void }) {
+function RecipeDetail({ recipe, choices, onChoicesChange }: { recipe: Recipe; choices: RecipeChoices; onChoicesChange: (next: RecipeChoices) => void }) {
   const navigate = useNavigate();
   const toast = useToast();
   const favourite = useFavourite();
@@ -79,6 +90,9 @@ function RecipeDetail({ recipe, onServingsChange }: { recipe: Recipe; onServings
   const [cookOpen, setCookOpen] = useState(planNow);
   const [confirm, setConfirm] = useState<null | { plannedMeals: number }>(null);
 
+  const servings = choices.servings ?? recipe.servings;
+  // An old link can name an extra this recipe does not offer; it is not cooked, so the sheet must not promise it.
+  const cooked = { ...choices, extras: choices.extras?.filter((e) => recipe.options.extras.some((o) => o.extra === e)) };
   const have = recipe.availability.filter((a) => a.state !== 'MISSING' && a.state !== 'NOT_ENOUGH').length;
 
   const remove = (cancelPlannedMeals: boolean) =>
@@ -141,6 +155,7 @@ function RecipeDetail({ recipe, onServingsChange }: { recipe: Recipe; onServings
               You have {have} of {recipe.availability.length} ingredients
             </p>
           </div>
+          <NutritionPanel nutrition={recipe.nutrition} />
           <div className={styles.stickyBar} data-action-bar="phone">
             <Button variant="primary" size="lg" fullWidth onClick={() => setCookOpen(true)}>
               Cook this
@@ -149,23 +164,9 @@ function RecipeDetail({ recipe, onServingsChange }: { recipe: Recipe; onServings
         </div>
 
         <div className={page.stack}>
+          <CustomiseRecipe recipe={recipe} choices={choices} onChange={onChoicesChange} />
           <section aria-labelledby="ingredients">
-            <SectionHeading
-              id="ingredients"
-              title="Ingredients"
-              first
-              action={
-                <QuantityStepper
-                  value={recipe.servings}
-                  onChange={onServingsChange}
-                  step={1}
-                  min={1}
-                  max={20}
-                  itemName="servings"
-                  format={(v) => `${v} ${v === 1 ? 'serving' : 'servings'}`}
-                />
-              }
-            />
+            <SectionHeading id="ingredients" title={`Ingredients for ${servings} ${servings === 1 ? 'serving' : 'servings'}`} first />
             <AvailabilityList items={recipe.availability} />
           </section>
           <section aria-labelledby="method">
@@ -179,7 +180,7 @@ function RecipeDetail({ recipe, onServingsChange }: { recipe: Recipe; onServings
         </div>
       </div>
 
-      <CookThisSheet recipe={recipe} open={cookOpen} onOpenChange={setCookOpen} />
+      <CookThisSheet recipe={recipe} choices={cooked} open={cookOpen} onOpenChange={setCookOpen} />
       <ConfirmDialog
         open={confirm !== null}
         onOpenChange={(o) => !o && setConfirm(null)}

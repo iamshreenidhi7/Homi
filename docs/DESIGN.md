@@ -390,7 +390,7 @@ The most-used control in HOMI. It must feel satisfying and be impossible to miss
 | Textarea | Same, minimum 3 lines, grows to 8 lines then scrolls |
 | Select | Same as text input with a chevron; on mobile opens a native picker or bottom sheet list |
 | Search | Text input with a leading `search` icon and a clear button when filled |
-| Autocomplete (ingredients) | Text input with a dropdown list (`elevation.2`) of max 6 results; last item "Add '[typed text]' as new item" |
+| Autocomplete (ingredients) | Text input with a dropdown list (`elevation.2`) of max 6 results; last item "Add '[typed text]' as new item". In a short sheet (the city field) the list sits in the page flow, so it is never cut off |
 | Date and time | Native pickers on mobile; on desktop a text field with a calendar popover. Quick chips above: "Today", "Tomorrow", "This weekend" |
 | Number + unit | Number field (numeric keyboard, tabular figures) joined to a unit select on its right |
 | Toggle switch | 44 × 24 px track, primary when on; label on the left, switch on the right |
@@ -456,7 +456,7 @@ The foundation for task, chore, pantry and shopping rows.
 | **Chore row** | List row | Checkbox · title · "Every Saturday · Cleaning" | Assignee avatar; overdue/missed badge |
 | **Pantry row** | List row | Category icon · item name · "Fridge · Expires 14 Dec" | Quantity stepper; status badge on the metadata line |
 | **Shopping row** | List row | Checkbox · item name · quantity and unit · source label ("Low stock" or "For: Paneer Fried Rice") | — |
-| **Recipe card** | Card | Image (4:3) · name (`type.h3`) · "25 min · Easy · Veg" · Match meter | "Uses expiring items" badge on image corner |
+| **Recipe card** | Card | Image (4:3) · name (`type.h3`) · "25 min · Easy · Thai · Veg" · calories, protein and benefits per serving · Match meter | "Uses expiring items" badge on image corner |
 | **Clothing tile** | Card, no padding | Square photo · name or category in `type.small` below | "Worn 2 days ago" caption |
 | **Outfit card** | Card | 2–4 clothing photos in a row · occasion label | "Wear today" primary, "Save" ghost |
 | **Device tile** | Card | Device icon · name · room | Toggle switch; "Simulated" info badge on the screen, not per tile |
@@ -999,23 +999,25 @@ Rules: cards with nothing to show are hidden (except What's Next). No charts.
 7. FAB "Add item". The add sheet stays open after saving with an "Add another" option, for fast multi-item entry.
 
 **S16 What's Cooking?**
-1. Filter row: meal type segmented control (Breakfast · Lunch · Dinner · Snack), then chips for diet, cuisine, prep time (≤ 15, ≤ 30, ≤ 60 min), difficulty. Defaults come from household preferences.
-2. Result count line: "12 recipes you can almost make" with a "Show all" toggle.
+1. Filter row: meal type segmented control (All · Breakfast · Lunch · Dinner · Snack), then chips for diet, High protein, prep time (≤ 15, ≤ 30, ≤ 60 min) and difficulty, and a scrolling row of cuisine chips. "All" is the default. Only the household's diet is preselected, as a chip the user can clear.
+2. Result count line, with the **Only from my pantry** toggle at its right end (off by default).
 3. Recipe card grid ordered by PRD FR-COOK-05.
 4. "Find a new recipe" (opens S20a) and "Add recipe" (opens S21) in the header overflow menu.
 
 **S17 Recipe detail**
 1. Image, then name (h1), meta row (time · difficulty · diet · servings), favourite icon button.
 2. Match summary: match meter and "You have 6 of 7 ingredients".
-3. Ingredient availability list (Section 7.15).
-4. Steps: numbered list, `type.body`, max 680 px wide.
-5. Sticky bottom bar (mobile) / sticky in the left column (desktop): **Cook this** primary button.
+3. Nutrition per serving: calories, protein, carbs, fat and fibre, then benefit chips with the reason. Marked as an estimate.
+4. "Make it yours": servings stepper, spice level (not for sweet dishes), and chips for extra protein and extra veggies, or toppings for sweet dishes (up to 6). The nutrition, ingredient list, "Cook this" and the shopping list follow the choices.
+5. Ingredient availability list (Section 7.15).
+6. Steps: numbered list, `type.body`, max 680 px wide.
+7. Sticky bottom bar (mobile) / sticky in the left column (desktop): **Cook this** primary button.
 
 **S18 Cook this (sheet):** date quick picks (Today · Tomorrow) and time (prefilled by meal type), servings stepper, then a "HOMI will:" preview list of exactly what will happen (items to add to shopping list, task to create, reminder time), then **Plan meal** primary. This preview is the same content as the linked-change toast.
 
 **S19 Cooked confirmation (sheet):** title "Update pantry?", editable list of ingredient rows with steppers showing the amount to deduct and the amount left ("Used up. HOMI adds it to your Shopping list." when nothing is left), "Update pantry" primary, "Skip" secondary.
 
-**S20 Meal plan:** 7-day list, each day a heading with planned meal rows (time, recipe, servings, status badge). Cancel is in each row's overflow menu and asks first (PRD FR-COOK-09), with "Keep meal" and "Cancel meal" as the buttons. "Find a recipe" is always on the page (opens S20a).
+**S20 Meal plan:** 7-day list, each day a heading with planned meal rows (time, recipe, servings, spice and extras if chosen, status badge). Cancel is in each row's overflow menu and asks first (PRD FR-COOK-09), with "Keep meal" and "Cancel meal" as the buttons. "Find a recipe" is always on the page (opens S20a).
 
 **S20a Find a recipe** (`/kitchen/recipes/find`, ADR 0032)
 1. Meal segmented control, a "What do you feel like?" search field and **Suggest dinner ideas** (primary; the meal in the label follows the control).

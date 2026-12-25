@@ -11,7 +11,7 @@ test('Undo on a planned meal removes its cooking task and shopping items', async
   await api.put('/household/pantry-staples', { ingredientIds: staples.map((i) => i.id) });
   await api.addPantryStock('Basmati rice', 1000);
   await api.addPantryStock('Cumin seeds', 100);
-  const recipe = (await api.get<{ items: { id: string; name: string }[] }>('/recipes?q=Jeera%20Rice&showAll=true')).items.find((r) => r.name === 'Jeera Rice');
+  const recipe = (await api.get<{ items: { id: string; name: string }[] }>('/recipes?q=Jeera%20Rice')).items.find((r) => r.name === 'Jeera Rice');
   expect(recipe).toBeTruthy();
 
   await page.goto(`/kitchen/recipes/${recipe!.id}`);

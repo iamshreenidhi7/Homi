@@ -1,5 +1,5 @@
 import { http, HttpResponse } from 'msw';
-import type { ActionResult, DeductionPreview, LinkedChange, MealPlan, PantryItem, RecipeIdea, RecipeIdeas, RecipeIdeasRequest, RecipeWrite, RestockLine, StorageLocation, Unit } from '@/api/contract';
+import type { ActionResult, DeductionPreview, LinkedChange, MealPlan, PantryItem, RecipeExtra, RecipeIdea, RecipeIdeas, RecipeIdeasRequest, RecipeWrite, RestockLine, SpiceLevel, StorageLocation, Unit } from '@/api/contract';
 import { addDays } from '@/lib/format/dates';
 import { formatQuantity } from '@/lib/format/quantity';
 import { formatTime } from '@/lib/format/time';
@@ -9,6 +9,7 @@ import {
   availabilityFor,
   cardFor,
   convert,
+  customised,
   db,
   ingredient,
   logPantry,
@@ -45,7 +46,7 @@ function editableRecipe(request: Request, id: unknown) {
   if (!r) throw new HttpError(notFound());
   if (r.householdId === null) throw new HttpError(problem(403, 'SYSTEM_RECIPE_READ_ONLY'));
   if (r.createdBy !== user.id && user.role !== 'OWNER') throw new HttpError(problem(403, 'FORBIDDEN_ACTION'));
-  return { r, detail: () => recipeDetail(r, user.id, hh.id, r.servings) };
+  return { r, detail: () => recipeDetail(r, user.id, hh.id) };
 }
 
 function result<T>(data: T, changes: LinkedChange[], undo: (() => void)[], userId: string, extra: Partial<ActionResult<T>> = {}): ActionResult<T> {
@@ -224,7 +225,6 @@ export const kitchenHandlers = [
     const { user, hh } = requireMember(request);
     const url = new URL(request.url);
     const p = url.searchParams;
-    const showAll = p.get('showAll') === 'true';
     const cuisines = p.getAll('cuisine');
     const difficulties = p.getAll('difficulty');
     const q = (p.get('q') ?? '').toLowerCase();
@@ -244,7 +244,8 @@ export const kitchenHandlers = [
     if (uses) recipes = recipes.filter((r) => r.ingredients.some((i) => i.ingredientId === uses));
     let cards = recipes.map((r) => cardFor(r, user.id, hh.id));
     if (p.get('favouritesOnly') === 'true') cards = cards.filter((c) => c.isFavourite);
-    if (!showAll) cards = cards.filter((c) => c.matchScore >= 40); // PRD A7
+    if (p.get('availableOnly') === 'true') cards = cards.filter((c) => c.missingEssential.length === 0);
+    if (p.get('highProtein') === 'true') cards = cards.filter((c) => c.nutrition?.benefits.includes('HIGH_PROTEIN'));
     // FR-COOK-05 ranking (mock): no missing essentials first, expiring items boosted, then score.
     cards.sort(
       (a, b) =>
@@ -259,8 +260,9 @@ export const kitchenHandlers = [
     const { user, hh } = requireMember(request);
     const r = db.recipes.find((x) => x.id === params.id && (x.householdId === null || x.householdId === hh.id));
     if (!r) return notFound();
-    const servings = Number(new URL(request.url).searchParams.get('servings') ?? r.servings);
-    return HttpResponse.json(recipeDetail(r, user.id, hh.id, servings));
+    const p = new URL(request.url).searchParams;
+    const choices = { servings: Number(p.get('servings') ?? r.servings), spiceLevel: (p.get('spiceLevel') ?? 'REGULAR') as SpiceLevel, extras: p.getAll('extras') as RecipeExtra[] };
+    return HttpResponse.json(recipeDetail(r, user.id, hh.id, choices));
   })),
   http.post(`${BASE}/recipes`, guard(async ({ request }) => {
     const { user, hh } = requireMember(request);
@@ -268,7 +270,7 @@ export const kitchenHandlers = [
     const r: RecipeRec = { id: uid('rec'), householdId: hh.id, createdBy: user.id, version: 1, description: b.description ?? null, ...b, ingredients: b.ingredients };
     db.recipes.push(r);
     save();
-    return HttpResponse.json(recipeDetail(r, user.id, hh.id, r.servings), { status: 201 });
+    return HttpResponse.json(recipeDetail(r, user.id, hh.id), { status: 201 });
   })),
   // Stands in for the AI provider (ADR 0032): fixed ideas, matched with the household's pantry.
   http.post(`${BASE}/recipes/ideas`, guard(async ({ request }) => {
@@ -343,13 +345,14 @@ export const kitchenHandlers = [
     if (!request.headers.get('Idempotency-Key')) return problem(400, 'IDEMPOTENCY_KEY_REQUIRED');
     const r = db.recipes.find((x) => x.id === params.id && (x.householdId === null || x.householdId === hh.id));
     if (!r) return notFound();
-    const b = await body<{ plannedDate: string; plannedTime: string; servings: number }>(request);
+    const b = await body<{ plannedDate: string; plannedTime: string; servings: number; spiceLevel?: SpiceLevel; extras?: RecipeExtra[] }>(request);
+    const { spiceLevel = 'REGULAR', extras = [] } = b;
     const restore = snapshot(['mealPlans', 'shopping', 'tasks']);
-    const mp: MealPlanRec = { id: uid('mp'), householdId: hh.id, recipeId: r.id, recipeName: r.name, plannedDate: b.plannedDate, plannedTime: b.plannedTime, servings: b.servings, status: 'PLANNED', cookingTaskId: null, createdById: user.id, cookedAt: null };
+    const mp: MealPlanRec = { id: uid('mp'), householdId: hh.id, recipeId: r.id, recipeName: r.name, plannedDate: b.plannedDate, plannedTime: b.plannedTime, servings: b.servings, spiceLevel, extras, status: 'PLANNED', cookingTaskId: null, createdById: user.id, cookedAt: null };
     db.mealPlans.push(mp);
     const changes: LinkedChange[] = [];
     if (hh.rules.R2) {
-      const missing = availabilityFor(r, hh.id, b.servings).filter((a) => a.state === 'MISSING' || a.state === 'NOT_ENOUGH');
+      const missing = availabilityFor(customised(r, { servings: b.servings, spiceLevel, extras }), hh.id, b.servings).filter((a) => a.state === 'MISSING' || a.state === 'NOT_ENOUGH');
       missing.forEach((a) => {
         const amount = a.state === 'NOT_ENOUGH' && a.have ? Math.max(0, a.needed.amount - a.have.amount) : a.needed.amount;
         addToShopping(hh.id, a.ingredient.id, { amount: Math.round(amount * 100) / 100, unit: a.needed.unit }, { source: 'RECIPE', mealPlanId: mp.id, recipeName: r.name, isAutomatic: true }, null);
@@ -418,7 +421,7 @@ export const kitchenHandlers = [
     const mp = db.mealPlans.find((m) => m.id === params.id && m.householdId === hh.id);
     const r = mp?.recipeId ? db.recipes.find((x) => x.id === mp.recipeId) : undefined;
     if (!mp || !r) return notFound();
-    const lines = availabilityFor(r, hh.id, mp.servings)
+    const lines = availabilityFor(customised(r, mp), hh.id, mp.servings)
       .filter((a) => a.state !== 'MISSING')
       .map((a) => {
         const p = db.pantry.find((x) => x.householdId === hh.id && x.ingredientId === a.ingredient.id);

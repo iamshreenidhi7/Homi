@@ -74,6 +74,20 @@
     padding: 4px 0;
     margin: 0;
   }
+  /* The scrollbar shows here, because a mouse cannot swipe. */
+  .row.oneRow {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--space-2);
+    scrollbar-width: thin;
+  }
+  .row.oneRow::-webkit-scrollbar {
+    display: block;
+    height: 6px;
+  }
+}
+.oneRow > * {
+  flex-shrink: 0;
 }
 .wrap {
   display: flex;

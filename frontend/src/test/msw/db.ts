@@ -47,10 +47,11 @@ import type {
   MealType,
 } from '@/api/contract';
 import { addDays, daysBetween, minutesToTime, nowTime, timeToMinutes, todayISO, weekdayCode, dayOfMonth } from '@/lib/format/dates';
+import { CHILLI_IDS, EXTRAS, nutritionFor, SPICE, type Choices } from './nutrition';
 import * as seed from './seed';
 
 const TZ = 'Asia/Kolkata';
-const STORAGE_KEY = 'homi.mock.db.v5';
+const STORAGE_KEY = 'homi.mock.db.v6';
 
 let counter = 0;
 export const uid = (prefix: string) => `${prefix}-${Date.now().toString(36)}-${(counter++).toString(36)}`;
@@ -329,6 +330,8 @@ function buildSeed(): MockDb {
     plannedDate: t,
     plannedTime: '20:00',
     servings: 2,
+    spiceLevel: 'REGULAR',
+    extras: [],
     status: 'PLANNED',
     cookingTaskId: 'task-cook-tonight',
     createdById: me,
@@ -342,6 +345,8 @@ function buildSeed(): MockDb {
     plannedDate: addDays(t, 1),
     plannedTime: '13:00',
     servings: 3,
+    spiceLevel: 'HOT',
+    extras: ['SPINACH'],
     status: 'PLANNED',
     cookingTaskId: null,
     createdById: ravi,
@@ -808,6 +813,22 @@ export function availabilityFor(r: Pick<RecipeRec, 'servings' | 'ingredients'>, 
   });
 }
 
+/** The recipe as it is cooked with these choices (FR-COOK-13): scaled, spiced and with the extras added. */
+export function customised(r: RecipeRec, { servings, spiceLevel, extras }: Choices): RecipeRec {
+  const round = (n: number) => Math.round(n * 100) / 100;
+  const spice = SPICE[spiceLevel];
+  const lines = r.ingredients.map((i) => ({ ...i, quantity: round((i.quantity * servings * (CHILLI_IDS.includes(i.ingredientId) ? spice.factor : 1)) / r.servings) }));
+  const add = (ingredientId: string, quantity: number, isEssential: boolean) => {
+    const line = lines.find((l) => l.ingredientId === ingredientId);
+    const unit = db.ingredients.find((i) => i.id === ingredientId)?.canonicalUnit ?? 'G';
+    if (line) line.quantity = round(line.quantity + quantity);
+    else lines.push({ ingredientId, quantity, unit, isEssential });
+  };
+  if (spice.addedPerServing && !lines.some((l) => CHILLI_IDS.includes(l.ingredientId))) add('ing-chilli-powder', spice.addedPerServing * servings, false);
+  EXTRAS.filter((e) => extras.includes(e.extra)).forEach((e) => add(e.ingredientId, e.amountPerServing * servings, true));
+  return { ...r, servings, ingredients: lines };
+}
+
 export function cardFor(r: RecipeRec, userId: string, householdId: string): RecipeCard {
   const av = availabilityFor(r, householdId, r.servings);
   const counts = av.reduce(
@@ -836,19 +857,32 @@ export function cardFor(r: RecipeRec, userId: string, householdId: string): Reci
     usesExpiringItems: usesExpiring,
     availableCount: counts.full,
     requiredCount: av.length,
+    nutrition: nutritionFor(r.ingredients, r.servings),
   };
 }
 
-export function recipeDetail(r: RecipeRec, userId: string, householdId: string, servings: number): Recipe {
-  const card = cardFor(r, userId, householdId);
+/** Like the API, `servings` and `ingredients` stay as the recipe is written; availability and nutrition follow the choices. */
+export function recipeDetail(r: RecipeRec, userId: string, householdId: string, choices: Partial<Choices> = {}): Recipe {
+  const { servings = r.servings, spiceLevel = 'REGULAR', extras = [] } = choices;
+  const cooked = customised(r, { servings, spiceLevel, extras });
+  const card = cardFor(cooked, userId, householdId);
   const user = db.users.find((u) => u.id === userId);
   return {
     ...card,
     description: r.description,
-    servings,
+    servings: r.servings,
+    spiceLevel,
+    extras,
+    options: {
+      spiceLevels: r.ingredients.some((i) => CHILLI_IDS.includes(i.ingredientId)) ? ['MILD', 'REGULAR', 'HOT', 'EXTRA_HOT'] : ['REGULAR', 'HOT', 'EXTRA_HOT'],
+      extras: EXTRAS.map(({ ingredientId, ...option }) => {
+        const ingredient = ingredientRef(ingredientId);
+        return { ...option, ingredient, unit: ingredient.canonicalUnit };
+      }),
+    },
     steps: r.steps,
     ingredients: r.ingredients.map((ri) => ({ ingredient: ingredientRef(ri.ingredientId), quantity: ri.quantity, unit: ri.unit, isEssential: ri.isEssential })),
-    availability: availabilityFor(r, householdId, servings),
+    availability: availabilityFor(cooked, householdId, servings),
     createdBy: userRef(r.createdBy),
     canEdit: r.householdId !== null && (r.createdBy === userId || user?.role === 'OWNER'),
     version: r.version,

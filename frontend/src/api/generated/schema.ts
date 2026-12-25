@@ -1555,11 +1555,14 @@ export interface components {
             deductions: components["schemas"]["DeductionDto"][];
         };
         CookRequest: {
+            extras?: ("PANEER" | "TOFU" | "CHICKPEAS" | "SOYA_CHUNKS" | "EGGS" | "CHICKEN_BREAST" | "PRAWNS" | "SPINACH" | "BROCCOLI" | "MUSHROOM" | "CAPSICUM" | "CARROT" | "GREEN_PEAS" | "SWEET_CORN" | "ZUCCHINI" | "GREEK_YOGURT" | "ALMONDS" | "WALNUTS" | "PEANUT_BUTTER" | "BANANA" | "STRAWBERRY" | "APPLE")[] | null;
             /** Format: date */
             plannedDate: string;
             plannedTime: string;
             /** Format: int32 */
             servings: number;
+            /** @enum {string|null} */
+            spiceLevel?: "MILD" | "REGULAR" | "HOT" | "EXTRA_HOT" | null;
         };
         CreateChoreRequest: {
             active?: boolean;
@@ -1607,7 +1610,7 @@ export interface components {
         };
         CreateRecipeRequest: {
             /** @enum {string} */
-            cuisine: "INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER";
+            cuisine: "INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER";
             description?: string | null;
             /** @enum {string} */
             diet: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
@@ -1729,6 +1732,18 @@ export interface components {
         DeviceStateRequest: {
             isOn: boolean;
         };
+        ExtraOption: {
+            amountPerServing: number;
+            /** @enum {string} */
+            diet: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
+            /** @enum {string} */
+            extra: "PANEER" | "TOFU" | "CHICKPEAS" | "SOYA_CHUNKS" | "EGGS" | "CHICKEN_BREAST" | "PRAWNS" | "SPINACH" | "BROCCOLI" | "MUSHROOM" | "CAPSICUM" | "CARROT" | "GREEN_PEAS" | "SWEET_CORN" | "ZUCCHINI" | "GREEK_YOGURT" | "ALMONDS" | "WALNUTS" | "PEANUT_BUTTER" | "BANANA" | "STRAWBERRY" | "APPLE";
+            ingredient: components["schemas"]["IngredientRef"];
+            /** @enum {string} */
+            kind: "PROTEIN" | "VEGETABLE" | "TOPPING";
+            /** @enum {string} */
+            unit: "G" | "KG" | "ML" | "L" | "PCS" | "DOZEN" | "PACKET" | "TBSP" | "TSP";
+        };
         FieldError: {
             code: string;
             field: string;
@@ -1751,7 +1766,7 @@ export interface components {
             inviteCode?: string;
             members: components["schemas"]["HouseholdMember"][];
             name: string;
-            preferredCuisines: ("INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER")[];
+            preferredCuisines: ("INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER")[];
             timezone: string;
             /** Format: int32 */
             version: number;
@@ -1847,6 +1862,7 @@ export interface components {
             /** Format: uuid */
             cookingTaskId: string | null;
             createdBy: components["schemas"]["UserRef"];
+            extras: ("PANEER" | "TOFU" | "CHICKPEAS" | "SOYA_CHUNKS" | "EGGS" | "CHICKEN_BREAST" | "PRAWNS" | "SPINACH" | "BROCCOLI" | "MUSHROOM" | "CAPSICUM" | "CARROT" | "GREEN_PEAS" | "SWEET_CORN" | "ZUCCHINI" | "GREEK_YOGURT" | "ALMONDS" | "WALNUTS" | "PEANUT_BUTTER" | "BANANA" | "STRAWBERRY" | "APPLE")[];
             /** Format: uuid */
             id: string;
             /** Format: date */
@@ -1857,6 +1873,8 @@ export interface components {
             recipeName: string;
             /** Format: int32 */
             servings: number;
+            /** @enum {string} */
+            spiceLevel: "MILD" | "REGULAR" | "HOT" | "EXTRA_HOT";
             /** @enum {string} */
             status: "PLANNED" | "COOKED" | "CANCELLED";
         };
@@ -1907,6 +1925,26 @@ export interface components {
             enabled: boolean;
             /** @enum {string} */
             type: "TASK_REMINDER" | "CHORE_DUE" | "CHORE_MISSED" | "EXPIRY_ALERT" | "LOW_STOCK" | "COOKING_REMINDER" | "MORNING_BRIEFING" | "HOUSEHOLD";
+        };
+        Nutrition: {
+            benefits: ("HIGH_PROTEIN" | "HIGH_FIBRE" | "IRON_RICH" | "CALCIUM_RICH" | "VITAMIN_C_RICH" | "LOW_CARB" | "LOW_FAT" | "LIGHT")[];
+            /** Format: int32 */
+            calciumMg: number;
+            /** Format: int32 */
+            calories: number;
+            /** Format: double */
+            carbsG: number;
+            /** Format: double */
+            fatG: number;
+            /** Format: double */
+            fibreG: number;
+            /** Format: double */
+            ironMg: number;
+            isComplete: boolean;
+            /** Format: double */
+            proteinG: number;
+            /** Format: int32 */
+            vitaminCMg: number;
         };
         Outfit: {
             /** Format: date-time */
@@ -2174,12 +2212,13 @@ export interface components {
             canEdit: boolean;
             createdBy: components["schemas"]["UserRef"] | null;
             /** @enum {string} */
-            cuisine: "INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER";
+            cuisine: "INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER";
             description: string | null;
             /** @enum {string} */
             diet: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
             /** @enum {string} */
             difficulty: "EASY" | "MEDIUM" | "HARD";
+            extras: ("PANEER" | "TOFU" | "CHICKPEAS" | "SOYA_CHUNKS" | "EGGS" | "CHICKEN_BREAST" | "PRAWNS" | "SPINACH" | "BROCCOLI" | "MUSHROOM" | "CAPSICUM" | "CARROT" | "GREEN_PEAS" | "SWEET_CORN" | "ZUCCHINI" | "GREEK_YOGURT" | "ALMONDS" | "WALNUTS" | "PEANUT_BUTTER" | "BANANA" | "STRAWBERRY" | "APPLE")[];
             /** Format: uuid */
             id: string;
             imageUrl: string | null;
@@ -2191,12 +2230,16 @@ export interface components {
             mealTypes: ("BREAKFAST" | "LUNCH" | "SNACK" | "DINNER")[];
             missingEssential: string[];
             name: string;
+            nutrition: components["schemas"]["Nutrition"] | null;
+            options: components["schemas"]["RecipeOptions"];
             /** Format: int32 */
             prepMinutes: number;
             /** Format: int32 */
             requiredCount: number;
             /** Format: int32 */
             servings: number;
+            /** @enum {string} */
+            spiceLevel: "MILD" | "REGULAR" | "HOT" | "EXTRA_HOT";
             steps: string[];
             usesExpiringItems: boolean;
             /** Format: int32 */
@@ -2206,7 +2249,7 @@ export interface components {
             /** Format: int32 */
             availableCount: number;
             /** @enum {string} */
-            cuisine: "INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER";
+            cuisine: "INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER";
             /** @enum {string} */
             diet: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
             /** @enum {string} */
@@ -2221,6 +2264,7 @@ export interface components {
             mealTypes: ("BREAKFAST" | "LUNCH" | "SNACK" | "DINNER")[];
             missingEssential: string[];
             name: string;
+            nutrition: components["schemas"]["Nutrition"] | null;
             /** Format: int32 */
             prepMinutes: number;
             /** Format: int32 */
@@ -2229,7 +2273,7 @@ export interface components {
         };
         RecipeIdea: {
             /** @enum {string} */
-            cuisine: "INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER";
+            cuisine: "INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER";
             description: string;
             /** @enum {string} */
             diet: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
@@ -2282,6 +2326,10 @@ export interface components {
             /** @enum {string} */
             unit: "G" | "KG" | "ML" | "L" | "PCS" | "DOZEN" | "PACKET" | "TBSP" | "TSP";
         };
+        RecipeOptions: {
+            extras: components["schemas"]["ExtraOption"][];
+            spiceLevels: ("MILD" | "REGULAR" | "HOT" | "EXTRA_HOT")[];
+        };
         RecipePhotoResponse: {
             availability: components["schemas"]["IngredientAvailability"][];
             /** Format: int32 */
@@ -2289,12 +2337,13 @@ export interface components {
             canEdit: boolean;
             createdBy: components["schemas"]["UserRef"] | null;
             /** @enum {string} */
-            cuisine: "INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER";
+            cuisine: "INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER";
             description: string | null;
             /** @enum {string} */
             diet: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
             /** @enum {string} */
             difficulty: "EASY" | "MEDIUM" | "HARD";
+            extras: ("PANEER" | "TOFU" | "CHICKPEAS" | "SOYA_CHUNKS" | "EGGS" | "CHICKEN_BREAST" | "PRAWNS" | "SPINACH" | "BROCCOLI" | "MUSHROOM" | "CAPSICUM" | "CARROT" | "GREEN_PEAS" | "SWEET_CORN" | "ZUCCHINI" | "GREEK_YOGURT" | "ALMONDS" | "WALNUTS" | "PEANUT_BUTTER" | "BANANA" | "STRAWBERRY" | "APPLE")[];
             /** Format: uuid */
             id: string;
             imageUrl: string | null;
@@ -2306,12 +2355,16 @@ export interface components {
             mealTypes: ("BREAKFAST" | "LUNCH" | "SNACK" | "DINNER")[];
             missingEssential: string[];
             name: string;
+            nutrition: components["schemas"]["Nutrition"] | null;
+            options: components["schemas"]["RecipeOptions"];
             /** Format: int32 */
             prepMinutes: number;
             /** Format: int32 */
             requiredCount: number;
             /** Format: int32 */
             servings: number;
+            /** @enum {string} */
+            spiceLevel: "MILD" | "REGULAR" | "HOT" | "EXTRA_HOT";
             steps: string[];
             usesExpiringItems: boolean;
             /** Format: int32 */
@@ -2570,7 +2623,7 @@ export interface components {
             /** @enum {string|null} */
             dietaryPreference?: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN" | null;
             name?: string;
-            preferredCuisines?: ("INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER")[];
+            preferredCuisines?: ("INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER")[];
             timezone?: string;
             /** Format: int32 */
             version: number;
@@ -2590,7 +2643,7 @@ export interface components {
         };
         UpdateRecipeRequest: {
             /** @enum {string} */
-            cuisine?: "INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER";
+            cuisine?: "INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER";
             description?: string | null;
             /** @enum {string} */
             diet?: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
@@ -5048,12 +5101,13 @@ export interface operations {
             query?: {
                 mealType?: "BREAKFAST" | "LUNCH" | "SNACK" | "DINNER";
                 diet?: "VEGETARIAN" | "VEGAN" | "EGGETARIAN" | "NON_VEGETARIAN";
-                cuisine?: ("INDIAN" | "INDO_CHINESE" | "ITALIAN" | "MEXICAN" | "CONTINENTAL" | "OTHER")[];
+                cuisine?: ("INDIAN" | "INDO_CHINESE" | "SOUTH_ASIAN" | "CHINESE" | "JAPANESE" | "KOREAN" | "THAI" | "VIETNAMESE" | "SOUTHEAST_ASIAN" | "MIDDLE_EASTERN" | "AFRICAN" | "ITALIAN" | "GREEK" | "SPANISH" | "FRENCH" | "BRITISH" | "EASTERN_EUROPEAN" | "CONTINENTAL" | "AMERICAN" | "MEXICAN" | "LATIN_AMERICAN" | "CARIBBEAN" | "OTHER")[];
                 maxPrepMinutes?: number;
                 difficulty?: ("EASY" | "MEDIUM" | "HARD")[];
                 favouritesOnly?: boolean;
                 usesIngredientId?: string;
-                showAll?: boolean;
+                availableOnly?: boolean;
+                highProtein?: boolean;
                 q?: string;
                 page?: number;
                 size?: number;
@@ -5154,6 +5208,8 @@ export interface operations {
         parameters: {
             query?: {
                 servings?: number;
+                spiceLevel?: "MILD" | "REGULAR" | "HOT" | "EXTRA_HOT";
+                extras?: ("PANEER" | "TOFU" | "CHICKPEAS" | "SOYA_CHUNKS" | "EGGS" | "CHICKEN_BREAST" | "PRAWNS" | "SPINACH" | "BROCCOLI" | "MUSHROOM" | "CAPSICUM" | "CARROT" | "GREEN_PEAS" | "SWEET_CORN" | "ZUCCHINI" | "GREEK_YOGURT" | "ALMONDS" | "WALNUTS" | "PEANUT_BUTTER" | "BANANA" | "STRAWBERRY" | "APPLE")[];
             };
             header?: never;
             path: {

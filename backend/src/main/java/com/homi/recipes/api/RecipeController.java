@@ -42,15 +42,19 @@ import com.homi.recipes.application.RecipeViews.RecipeDetail;
 import com.homi.recipes.application.RecipeViews.RecipeFilter;
 import com.homi.recipes.application.RecipeViews.RecipeInput;
 import com.homi.recipes.domain.Cuisine;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Difficulty;
 import com.homi.recipes.domain.MealPlanStatus;
+import com.homi.recipes.domain.RecipeExtra;
+import com.homi.recipes.domain.SpiceLevel;
 import com.homi.recipes.application.MealType;
 import com.homi.tasks.application.TaskQueryService;
 
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.Size;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -110,21 +114,23 @@ class RecipeController {
             @RequestParam(required = false) Set<Difficulty> difficulty,
             @RequestParam(defaultValue = "false") boolean favouritesOnly,
             @RequestParam(required = false) UUID usesIngredientId,
-            @RequestParam(defaultValue = "false") boolean showAll, @RequestParam(required = false) String q,
+            @RequestParam(defaultValue = "false") boolean availableOnly,
+            @RequestParam(defaultValue = "false") boolean highProtein, @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "50") int size) {
         UUID householdId = context.requireHouseholdId();
         RecipeFilter filter = new RecipeFilter(mealType, diet, cuisine, maxPrepMinutes, difficulty, favouritesOnly,
-                usesIngredientId, q, showAll);
+                usesIngredientId, q, availableOnly, highProtein);
         List<RecipeCard> cards = recipes.list(householdId, context.userId(), filter, time.today(householdId));
         return Pages.of(cards, page, size, MAX_PAGE_SIZE, Function.identity());
     }
 
     @GetMapping("/recipes/{id}")
     RecipeResponse get(HouseholdContext context, @PathVariable UUID id,
-            @RequestParam(required = false) Integer servings) {
+            @RequestParam(required = false) Integer servings, @RequestParam(required = false) SpiceLevel spiceLevel,
+            @RequestParam(required = false) @Size(max = Customisation.MAX_EXTRAS) Set<RecipeExtra> extras) {
         UUID householdId = context.requireHouseholdId();
         return response(householdId, recipes.detail(householdId, context.userId(), context.isOwner(), id, servings,
-                time.today(householdId)));
+                Customisation.of(spiceLevel, extras), time.today(householdId)));
     }
 
     @PostMapping("/recipes")
@@ -227,7 +233,8 @@ class RecipeController {
         return typed(idempotentRequests.execute(context, http, () -> {
             UUID batchId = recorder.start(householdId, context.userId(), Trigger.COOK_THIS);
             MealPlanView plan = recipes.cookThis(householdId, context.userId(), id, request.plannedDate(),
-                    request.plannedTime(), request.servings(), batchId, time.today(householdId));
+                    request.plannedTime(), request.servings(), request.customisation(), batchId,
+                    time.today(householdId));
             return ResponseEntity.status(HttpStatus.CREATED)
                     .body(recorder.attach(ActionResult.of(response(context, plan))));
         }));

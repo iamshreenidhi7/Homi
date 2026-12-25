@@ -15,6 +15,11 @@
   max-height: 320px;
   overflow-y: auto;
 }
+.inline {
+  position: static;
+  margin: var(--space-1) 0 0;
+  box-shadow: none;
+}
 .option {
   display: flex;
   align-items: center;

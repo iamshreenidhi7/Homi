@@ -436,7 +436,7 @@ Requirement IDs (FR-XXX-NN) must be referenced in tasks, commits and tests.
 ### 9.5 What's Cooking? (M4)
 
 - **FR-COOK-01** A recipe has: name, description, cuisine, diet (Vegetarian, Vegan, Eggetarian, Non-vegetarian), meal types (Breakfast, Lunch, Dinner, Snack, multiple allowed), prep time (minutes), difficulty (Easy/Medium/Hard), servings, ingredients (each with quantity, unit, **essential** flag), steps, image (optional), source (System or Custom).
-- **FR-COOK-02** The system recipe library is seeded with at least 60 recipes: about 60% Indian, plus Indo-Chinese, Italian, Mexican and Continental. **[ASSUMPTION]** about the mix.
+- **FR-COOK-02** The system recipe library is seeded with at least 150 recipes from around the world, in 22 cuisines (ADR 0034). Every one has a photo.
 - **FR-COOK-03** **Match score** = (required ingredients available in sufficient quantity ÷ total required ingredients) × 100. Pantry staples (FR-COOK-04) count as available.
 - **FR-COOK-04** **Pantry staples:** a household-level list of items treated as always available (default: salt, water, sugar, cooking oil, turmeric, red chilli powder). Users can edit this list.
 - **FR-COOK-05** **Ranking** (in order):
@@ -451,8 +451,11 @@ Requirement IDs (FR-XXX-NN) must be referenced in tasks, commits and tests.
   2. Ingredient quantities scale linearly with servings.
   3. The cross-module rules in Section 9.8 run.
 - **FR-COOK-09** A **Meal Plan** view lists planned meals for the next 7 days. Users can cancel a planned meal; cancelling removes its cooking task and removes recipe-sourced shopping items that haven't been bought, after asking the user to confirm.
-- **FR-COOK-10** Only recipes with a match score ≥ 40% are shown by default, with an option to show all. **[ASSUMPTION]** about the 40% threshold.
+- **FR-COOK-10** All recipes are shown by default, whatever is in the pantry. The **Only from my pantry** toggle keeps those whose essential ingredients are all in the pantry (ADR 0034).
 - **FR-COOK-11** **Find a recipe** (from the Meal plan) shows the household's own recipes first. HOMI can also suggest new recipes with AI, based on the pantry, diet, meal and what the user types. It suggests by itself only when the household has no recipes of its own. An idea is saved only when the user asks (ADR 0032).
+- **FR-COOK-12** Every recipe shows its estimated nutrition per serving (calories, protein, carbs, fat, fibre) and its main benefits.
+- **FR-COOK-13** A recipe can be adjusted before cooking: servings, spice level, and up to 6 extras (protein or veggies; toppings for sweet dishes). Extras respect the diet of the household. The plan, shopping list and pantry deduction follow the choices.
+- **FR-COOK-14** Recipes can be filtered to high protein (at least 20 g per serving).
 
 ### 9.6 Shopping List (M5)
 
@@ -605,8 +608,8 @@ The primary tabs are **Home**, **My Day**, **Kitchen**, **HomeCare** and **More*
 | S13 | Chore history | `/homecare/history` | Accountability | 30-day list and per-member counts | Members |
 | S14 | Pantry | `/kitchen/pantry` | Inventory | Search, filter chips (Expiring, Low stock, category, location), item rows with +/- controls | Members |
 | S15 | Pantry item form | Modal | Add or edit an item | Ingredient autocomplete, quantity, unit, expiry, threshold, location | Members |
-| S16 | What's Cooking? | `/kitchen/recipes` | Discover meals | Filter bar, ranked recipe cards with match % and badges, Show all toggle | Members |
-| S17 | Recipe detail | `/kitchen/recipes/:id` | Decide and plan | Image, meta, ingredient availability list, steps, **Cook this** button, favourite | Members |
+| S16 | What's Cooking? | `/kitchen/recipes` | Discover meals | Filter bar, ranked recipe cards with match %, nutrition and badges, Only from my pantry toggle | Members |
+| S17 | Recipe detail | `/kitchen/recipes/:id` | Decide and plan | Image, meta, nutrition, customisation, ingredient availability list, steps, **Cook this** button, favourite | Members |
 | S18 | Cook this sheet | Modal | Schedule the meal | Date, time, servings, summary of what HOMI will do | Members |
 | S19 | Cooked confirmation | Modal | Confirm pantry deduction | Editable deduction list, Confirm and Skip buttons | Members |
 | S20 | Meal Plan | `/kitchen/meals` | Next 7 days of meals | Day list with planned meals, cancel | Members |
@@ -649,7 +652,7 @@ These are logical data entities, not a final schema. The development team design
 | **Recipe** | id, name, description, cuisine, diet, meal types, prep time, difficulty, servings, steps, image URL, source, created by, household (custom only) | has many RecipeIngredients | System or Household |
 | **RecipeIngredient** | recipe, ingredient, quantity, unit, is essential | links Recipe and Ingredient | — |
 | **FavouriteRecipe** | user, recipe | — | User |
-| **MealPlan** | id, household, recipe, date, time, servings, status (Planned/Cooked/Cancelled), created by | links Recipe and the cooking Task | Household |
+| **MealPlan** | id, household, recipe, date, time, servings, spice level, extras, status (Planned/Cooked/Cancelled), created by | links Recipe and the cooking Task | Household |
 | **ShoppingItem** | id, household, ingredient or free-text name, quantity, unit, sources, linked meal plans, added by, bought, bought at | belongs to Household | Household |
 | **ClothingItem** | id, owner, photo URL, name, category, colour, occasions, seasons, last worn | belongs to User | User |
 | **Outfit** | id, owner, items, occasion, saved flag, worn dates | has many ClothingItems | User |
@@ -674,7 +677,7 @@ These are logical data entities, not a final schema. The development team design
   - Chore history: 1 year
 - **DR-07** Seed data required before the demo:
   - at least 200 catalogue ingredients
-  - at least 60 recipes
+  - at least 150 recipes
   - the colour compatibility table
   - task templates
   - one demo household with realistic pantry, chores and wardrobe data
@@ -743,7 +746,7 @@ Every empty state has a friendly line and one primary action.
 | Pantry | "Your pantry is empty. Add what's in your kitchen to get recipe ideas." | Add item |
 | Pantry (filtered) | "No items match these filters." | Clear filters |
 | What's Cooking? (empty pantry) | "Add pantry items to see what you can cook." | Go to Pantry, or Browse all recipes |
-| What's Cooking? (no match ≥ 40%) | "No close matches. Here are recipes needing a few items." | Show all |
+| What's Cooking? (Only from my pantry, no match) | Says that the pantry doesn't cover a recipe yet | Show all recipes |
 | What's Cooking? (filtered) | "No recipes match these filters." | Clear filters |
 | Meal Plan | "No meals planned this week." | Find a recipe |
 | Shopping List | "Your shopping list is empty." | Add item |
@@ -783,7 +786,7 @@ Every empty state has a friendly line and one primary action.
 | **D5** | **Image storage** provider | A) Cloudinary free tier · B) Local server storage · C) Other object storage | **A** | Blocks wardrobe uploads |
 | **D6** | **Platform** | A) Responsive web app only · B) Web app + installable PWA · C) Native mobile | **B**: PWA adds little effort and improves push notifications on Android. **Decided: B (ADR 0021)** | — |
 | **D7** | **Natural-language pantry input** timing and AI provider | A) Later (post-MVP) · B) MVP stretch goal | **A**. **AI recipe ideas decided in ADR 0032**; pantry input still open | Affects scope and cost |
-| **D8** | **Recipe data source** | A) Team writes and seeds 60+ recipes manually · B) Import from a free public recipe dataset (check its licence) | **A** with a mostly Indian set: full control over units and the essential flags | Blocks M4 testing |
+| **D8** | **Recipe data source** | A) Team writes and seeds the recipes manually · B) Import from a free public recipe dataset (check its licence) | **A** (world cuisines, ADR 0034): full control over units and the essential flags | Blocks M4 testing |
 | **D9** | **Personal task visibility** | A) Private to owner (current spec) · B) Visible to the household | **A** | Affects the permission matrix |
 | **D10** | **Deployment target** for the demo | A) A free-tier cloud host · B) A college server · C) Local demo only | **A**, so evaluators and recruiters can access a live link | Affects the DevOps plan |
 | **D11** | **App name "HOMI"** | Confirm, or choose an alternative | Confirm for the project, after a basic name/trademark search | Branding only |
@@ -800,7 +803,7 @@ Every empty state has a friendly line and one primary action.
 | A4 | Users enter pantry data manually; no barcode or receipt scanning. |
 | A5 | "Expiring soon" means within 2 days. |
 | A6 | Recently worn clothes are excluded for 3 days. |
-| A7 | Recipes below a 40% match are hidden by default. |
+| A7 | A recipe with at least 20 g of protein per serving counts as high protein (ADR 0034). |
 | A8 | Unit conversion only works within the same dimension (weight, volume, count). |
 | A9 | Last-write-wins is acceptable for concurrent edits. |
 | A10 | Real-time sync between members (e.g. live updates without refreshing) is not required; data refreshes on navigation and pull-to-refresh. |

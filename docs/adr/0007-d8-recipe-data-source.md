@@ -2,6 +2,7 @@
 
 - **Status:** Accepted by the decision owner (Person 3), 10 December 2026. Confirmed by the team, 25 December 2026 (consulted: team).
 - **Decides:** PRD §14 D8
+- **Changed by:** ADR 0034 (size and mix of the library)
 
 ## Decision
 

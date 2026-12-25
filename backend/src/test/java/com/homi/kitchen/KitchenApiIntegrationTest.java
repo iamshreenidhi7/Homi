@@ -164,8 +164,7 @@ class KitchenApiIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.availability[?(@.ingredient.id == '" + grain + "')].have.amount", hasItem(300.0)))
                 .andExpect(jsonPath("$.availability[?(@.ingredient.id == '" + grain + "')].state", hasItem("NOT_ENOUGH")))
                 .andExpect(jsonPath("$.canEdit").value(true));
-        mvc.perform(get("/api/v1/recipes").param("q", "zz grain bowl").param("showAll", "true")
-                        .with(owner.auth()))
+        mvc.perform(get("/api/v1/recipes").param("q", "zz grain bowl").with(owner.auth()))
                 .andExpect(jsonPath("$.totalItems").value(1))
                 .andExpect(jsonPath("$.items[0].matchScore").value(50));
 
@@ -215,6 +214,55 @@ class KitchenApiIntegrationTest extends IntegrationTest {
                         UUID.randomUUID().toString()))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATE"));
+    }
+
+    @Test
+    void aCustomisedMealIsRememberedAndShopped_FR_COOK_13() throws Exception {
+        String id = createRecipe("Zz custom bowl");
+
+        mvc.perform(get("/api/v1/recipes/" + id).param("servings", "2").param("spiceLevel", "HOT")
+                        .param("extras", "PANEER", "SPINACH").with(ravi.auth()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.spiceLevel").value("HOT"))
+                .andExpect(jsonPath("$.extras", hasItem("PANEER")))
+                .andExpect(jsonPath("$.nutrition.proteinG").isNumber())
+                .andExpect(jsonPath("$.nutrition.isComplete").value(false))
+                .andExpect(jsonPath("$.options.extras[?(@.extra == 'PANEER')].kind", hasItem("PROTEIN")))
+                .andExpect(jsonPath("$.ingredients", hasSize(2)))
+                .andExpect(jsonPath("$.availability[?(@.ingredient.name == 'Paneer')].needed.amount", hasItem(100)));
+        mvc.perform(get("/api/v1/recipes/" + id).param("spiceLevel", "VOLCANIC").with(ravi.auth()))
+                .andExpect(status().isBadRequest());
+
+        String planId = read(mvc.perform(withKey(api.asJson(post("/api/v1/recipes/" + id + "/cook"), ravi,
+                        Map.of("plannedDate", "2026-12-11", "plannedTime", "20:00", "servings", 2,
+                                "spiceLevel", "HOT", "extras", List.of("PANEER"))), UUID.randomUUID().toString()))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.spiceLevel").value("HOT"))
+                .andExpect(jsonPath("$.data.extras[0]").value("PANEER"))).at("/data/id").asText();
+
+        mvc.perform(get("/api/v1/shopping-items").with(owner.auth()))
+                .andExpect(jsonPath("$[?(@.ingredient.name == 'Paneer')]", hasSize(1)));
+        mvc.perform(get("/api/v1/meal-plans/" + planId + "/deduction-preview").with(owner.auth()))
+                .andExpect(jsonPath("$.lines[?(@.ingredient.name == 'Paneer')].deduct.amount", hasItem(100)));
+    }
+
+    @Test
+    void theRecipeListShowsEverythingUntilItIsFiltered_FR_COOK_10() throws Exception {
+        createRecipe("Zz filter bowl");
+
+        mvc.perform(get("/api/v1/recipes").param("q", "zz filter").with(ravi.auth()))
+                .andExpect(jsonPath("$.totalItems").value(1))
+                .andExpect(jsonPath("$.items[0].matchScore").value(0));
+        mvc.perform(get("/api/v1/recipes").param("q", "zz filter").param("availableOnly", "true").with(ravi.auth()))
+                .andExpect(jsonPath("$.totalItems").value(0));
+        addStock(Map.of("ingredientId", grain, "quantity", qty("300", "G")));
+        mvc.perform(get("/api/v1/recipes").param("q", "zz filter").param("availableOnly", "true").with(ravi.auth()))
+                .andExpect(jsonPath("$.totalItems").value(1));
+        mvc.perform(get("/api/v1/recipes").param("cuisine", "JAPANESE").param("highProtein", "true")
+                        .with(ravi.auth()))
+                .andExpect(jsonPath("$.items[*].cuisine", org.hamcrest.Matchers.everyItem(
+                        org.hamcrest.Matchers.is("JAPANESE"))))
+                .andExpect(jsonPath("$.items[0].nutrition.benefits", hasItem("HIGH_PROTEIN")));
     }
 
     @Test
@@ -414,7 +462,7 @@ class KitchenApiIntegrationTest extends IntegrationTest {
                 .andExpect(jsonPath("$.code").value("FORBIDDEN_ACTION"));
 
         String systemId = null;
-        for (JsonNode card : read(mvc.perform(get("/api/v1/recipes").param("showAll", "true").with(owner.auth())))
+        for (JsonNode card : read(mvc.perform(get("/api/v1/recipes").param("size", "100").with(owner.auth())))
                 .get("items")) {
             if (!card.get("isCustom").asBoolean()) {
                 systemId = card.get("id").asText();

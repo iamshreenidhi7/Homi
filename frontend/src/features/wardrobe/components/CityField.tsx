@@ -14,6 +14,7 @@ export function CityField({ label, value, onChange, error, helper, autoFocus }: 
   const nothing = search.isSuccess && found.length === 0 && query.trim().length >= 2 && !value;
   return (
     <Autocomplete
+      inlineList
       label={label}
       query={query}
       autoFocus={autoFocus}

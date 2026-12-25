@@ -15,6 +15,7 @@ import com.homi.pantry.domain.Ingredient;
 import com.homi.pantry.domain.PantryBatch;
 import com.homi.pantry.domain.PantryItem;
 import com.homi.pantry.domain.PantryStatusRules;
+import com.homi.pantry.persistence.IngredientNutritionRepository;
 import com.homi.pantry.persistence.IngredientRepository;
 import com.homi.pantry.persistence.PantryBatchRepository;
 import com.homi.pantry.persistence.PantryItemRepository;
@@ -29,12 +30,14 @@ class DefaultPantryQueryService implements PantryQueryService {
     private final PantryItemRepository items;
     private final PantryBatchRepository batches;
     private final IngredientRepository ingredients;
+    private final IngredientNutritionRepository nutrition;
 
     DefaultPantryQueryService(PantryItemRepository items, PantryBatchRepository batches,
-            IngredientRepository ingredients) {
+            IngredientRepository ingredients, IngredientNutritionRepository nutrition) {
         this.items = items;
         this.batches = batches;
         this.ingredients = ingredients;
+        this.nutrition = nutrition;
     }
 
     @Override
@@ -110,6 +113,17 @@ class DefaultPantryQueryService implements PantryQueryService {
     @Override
     public List<IngredientRef> catalogue(UUID householdId) {
         return ingredients.findCatalogue(householdId).stream().map(DefaultPantryQueryService::toRef).toList();
+    }
+
+    @Override
+    public Map<UUID, IngredientNutrition> nutrition(Collection<UUID> ingredientIds) {
+        return ingredientIds.isEmpty() ? Map.of() : nutrition.findByIngredientIds(ingredientIds);
+    }
+
+    @Override
+    public Map<String, UUID> systemIngredientIds(Collection<String> seedKeys) {
+        return seedKeys.isEmpty() ? Map.of() : ingredients.findSystemBySeedKeys(seedKeys).stream()
+                .collect(Collectors.toMap(Ingredient::getSeedKey, Ingredient::getId));
     }
 
     static IngredientRef toRef(Ingredient ingredient) {

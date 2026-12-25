@@ -40,7 +40,7 @@ class OpenMeteoWeatherProviderTest {
     @Test
     void readsTheForecastOnceAndCachesIt() {
         server.expect(once(), requestTo(allOf(startsWith("https://forecast.example/v1/forecast"),
-                        containsString("latitude=32.26"), containsString("start_date=2026-12-10"))))
+                        containsString("latitude=32.2574"), containsString("longitude=77.1748"), containsString("start_date=2026-12-10"))))
                 .andRespond(withSuccess(daily("2026-12-10", 81, 11.2, 1.1, 8.2, -2.3, 29.9,
                         ",\"precipitation_probability_max\":[100]"), MediaType.APPLICATION_JSON));
 

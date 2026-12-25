@@ -1,8 +1,8 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ActionResult, ApiWarning, DeductionPreview, Ingredient, LocalDate, MealPlan, MealType, Page, Quantity, Recipe, RecipeCard, RecipeIdea, RecipeIdeas, RecipeIdeasRequest, RecipeWrite, Unit } from '@/api/contract';
+import type { ActionResult, ApiWarning, DeductionPreview, Ingredient, LocalDate, MealPlan, MealType, Page, Quantity, Recipe, RecipeCard, RecipeExtra, RecipeIdea, RecipeIdeas, RecipeIdeasRequest, RecipeWrite, SpiceLevel, Unit } from '@/api/contract';
 import { api } from '@/lib/apiClient';
 import { isApiError } from '@/lib/errors/ApiError';
-import { mapPaged, usePagedList, type PagedData } from '@/lib/hooks/usePagedList';
+import { mapPaged, nextPage, usePagedList, type PagedData } from '@/lib/hooks/usePagedList';
 import { QUERY_ROOTS } from '@/lib/queryRoots';
 
 export interface RecipeFilters {
@@ -14,14 +14,23 @@ export interface RecipeFilters {
   favouritesOnly?: boolean;
   usesIngredientId?: string;
   q?: string;
-  showAll?: boolean;
+  /** Only recipes whose essential ingredients are all in the pantry (FR-COOK-10). */
+  availableOnly?: boolean;
+  highProtein?: boolean;
+}
+
+/** How the household wants a recipe cooked (FR-COOK-13). Anything left out is as the recipe is written. */
+export interface RecipeChoices {
+  servings?: number;
+  spiceLevel?: SpiceLevel;
+  extras?: RecipeExtra[];
 }
 
 export const recipeKeys = {
   all: [QUERY_ROOTS.recipes] as const,
   own: () => [QUERY_ROOTS.recipes, 'own'] as const,
   list: (f: RecipeFilters) => [QUERY_ROOTS.recipes, 'list', f] as const,
-  detail: (id: string, servings?: number) => [QUERY_ROOTS.recipes, 'detail', id, servings ?? null] as const,
+  detail: (id: string, choices: RecipeChoices = {}) => [QUERY_ROOTS.recipes, 'detail', id, choices] as const,
 };
 
 export const mealPlanKeys = {
@@ -34,10 +43,10 @@ export function useRecipes(filters: RecipeFilters) {
   return usePagedList<RecipeCard>(recipeKeys.list(filters), '/recipes', { ...filters });
 }
 
-export function useRecipe(id: string, servings?: number) {
+export function useRecipe(id: string, choices: RecipeChoices = {}) {
   return useQuery({
-    queryKey: recipeKeys.detail(id, servings),
-    queryFn: () => api.get<Recipe>(`/recipes/${id}`, { servings }),
+    queryKey: recipeKeys.detail(id, choices),
+    queryFn: () => api.get<Recipe>(`/recipes/${id}`, { ...choices }),
     placeholderData: keepPreviousData,
     enabled: Boolean(id),
   });
@@ -76,7 +85,7 @@ export function useCookRecipe() {
   const invalidate = useInvalidateMeals();
   return useMutation({
     onSuccess: invalidate,
-    mutationFn: ({ id, key, ...body }: { id: string; key: string; plannedDate: LocalDate; plannedTime: string; servings: number }) =>
+    mutationFn: ({ id, key, ...body }: { id: string; key: string; plannedDate: LocalDate; plannedTime: string; servings: number; spiceLevel?: SpiceLevel; extras?: RecipeExtra[] }) =>
       api.post<ActionResult<MealPlan>>(`/recipes/${id}/cook`, body, { idempotencyKey: key }),
   });
 }
@@ -93,7 +102,15 @@ export function useCreateRecipe() {
 export function useOwnRecipeNames() {
   return useQuery({
     queryKey: recipeKeys.own(),
-    queryFn: async () => (await api.get<Page<RecipeCard>>('/recipes', { showAll: true, size: 100 })).items.filter((r) => r.isCustom).map((r) => r.name),
+    queryFn: async () => {
+      const names: string[] = [];
+      for (let page: number | undefined = 0; page !== undefined; ) {
+        const result: Page<RecipeCard> = await api.get<Page<RecipeCard>>('/recipes', { page, size: 100 });
+        names.push(...result.items.filter((r) => r.isCustom).map((r) => r.name));
+        page = nextPage(result);
+      }
+      return names;
+    },
   });
 }
 

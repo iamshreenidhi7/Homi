@@ -4,7 +4,7 @@ import { expect, expectAccessible, test } from '../support/fixtures';
 // PRD FR-COOK-09: cancelling a planned meal asks first, then removes its cooking task and unbought shopping items.
 test('Cancelling a planned meal asks first, then clears its task and shopping items', async ({ page }) => {
   const { api } = await ownerWithHousehold(page.request);
-  const { items } = await api.get<{ items: { id: string; name: string }[] }>('/recipes?size=1&showAll=true');
+  const { items } = await api.get<{ items: { id: string; name: string }[] }>('/recipes?size=1');
   const recipe = items[0]!;
   const { data: meal } = await api.post<{ data: { cookingTaskId: string } }>(`/recipes/${recipe.id}/cook`, { plannedDate: isoDate(1), plannedTime: '20:00', servings: 2 });
   expect(meal.cookingTaskId).toBeTruthy();

@@ -37,7 +37,7 @@ export function FindRecipePage() {
   const askedUnprompted = useRef(false);
 
   // Words search every meal: someone typing "dosa" wants it whatever the time of day.
-  const recipes = useRecipes({ mealType: q ? undefined : mealType, diet: household.data?.dietaryPreference ?? undefined, q: q || undefined, showAll: true });
+  const recipes = useRecipes({ mealType: q ? undefined : mealType, diet: household.data?.dietaryPreference ?? undefined, q: q || undefined });
   const found = recipes.data?.items ?? [];
   const mine = found.filter((r) => r.isCustom);
   const book = found.filter((r) => !r.isCustom);

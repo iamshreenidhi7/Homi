@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
-/** Ranks matched recipes for the recipe list (FR-COOK-05, FR-COOK-10). Pure. */
+/** Ranks matched recipes for the recipe list (FR-COOK-05). Pure. */
 public final class RecipeRanking {
 
     /** A recipe with the attributes the ranking needs. */
@@ -34,11 +34,7 @@ public final class RecipeRanking {
     private RecipeRanking() {
     }
 
-    /** Sorts the recipes; unless {@code showAll}, drops those below the default match threshold. */
-    public static List<RankedRecipe> rank(Collection<RankedRecipe> recipes, boolean showAll) {
-        return recipes.stream()
-                .filter(recipe -> showAll || recipe.match().isShownByDefault())
-                .sorted(ORDER)
-                .toList();
+    public static List<RankedRecipe> rank(Collection<RankedRecipe> recipes) {
+        return recipes.stream().sorted(ORDER).toList();
     }
 }

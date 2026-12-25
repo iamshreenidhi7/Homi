@@ -76,7 +76,7 @@ class RecipeIdeasIntegrationTest extends IntegrationTest {
         assertThat(provider.prompt.wish()).isEqualTo("something light");
         assertThat(provider.prompt.inPantry()).containsExactly(grain);
         assertThat(provider.prompt.catalogue()).contains(grain + " (G)");
-        mvc.perform(get("/api/v1/recipes?showAll=true&q=Grain bowl").with(owner.auth()))
+        mvc.perform(get("/api/v1/recipes?q=Grain bowl").with(owner.auth()))
                 .andExpect(jsonPath("$.items", hasSize(0)));
     }
 

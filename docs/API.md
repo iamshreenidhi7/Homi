@@ -498,7 +498,9 @@ Endpoints that can trigger intelligence rules (Section 9.3) return an `ActionRes
 
 ### 7.6 Recipes, meal plans and shopping
 
-**`RecipeCard`** (R/O, list item): `id`, `name`, `cuisine`, `diet`, `mealTypes`, `prepMinutes`, `difficulty`, `imageUrl`, `isCustom`, `isFavourite`, `matchScore` (0–100 integer), `missingEssential` (array of ingredient names, empty if none), `usesExpiringItems` (boolean), `availableCount`, `requiredCount`.
+**`RecipeCard`** (R/O, list item): `id`, `name`, `cuisine`, `diet`, `mealTypes`, `prepMinutes`, `difficulty`, `imageUrl`, `isCustom`, `isFavourite`, `matchScore` (0–100 integer), `missingEssential` (array of ingredient names, empty if none), `usesExpiringItems` (boolean), `availableCount`, `requiredCount`, `nutrition`.
+
+**`Nutrition`** (R/O, per serving, estimated from the ingredients, ADR 0034): `calories`, `proteinG`, `carbsG`, `fatG`, `fibreG`, `ironMg`, `calciumMg`, `vitaminCMg`, `benefits` (array, the most important first; the thresholds are in `NutritionBenefit`), `isComplete` (false when an ingredient has no nutrition data, so the real values are higher). Null when no ingredient has any.
 
 **`Recipe`** (detail; writable fields for custom recipes)
 
@@ -510,8 +512,9 @@ Endpoints that can trigger intelligence rules (Section 9.3) return an `ActionRes
 | `servings` | integer | ✓ | 1–20 (base servings) |
 | `steps` | array of strings | ✓ | 1–30 items, each 1–1000 chars |
 | `ingredients` | array of `RecipeIngredient` | ✓ | 1–40 items, unique ingredient IDs |
-| `availability` | array of `IngredientAvailability` | | Computed for the requested `servings` |
+| `availability` | array of `IngredientAvailability` | | Computed for the requested `servings`, `spice` and `extras`; `nutrition` follows them too. `servings` and `ingredients` stay as the recipe is written |
 | `createdBy` | `UserRef` | | Custom only |
+| `spiceLevel`, `extras`, `options` | | | The choices applied (FR-COOK-13), and the spice levels and extras this recipe offers |
 | `canEdit` | boolean | | Computed |
 | `version` | integer | required on PATCH | |
 
@@ -519,7 +522,7 @@ Endpoints that can trigger intelligence rules (Section 9.3) return an `ActionRes
 
 **`IngredientAvailability`** (R/O): `ingredient`, `needed` (`Quantity`), `have` (`Quantity` or null), `state` (`AVAILABLE`, `NOT_ENOUGH`, `MISSING`, `CHECK_QUANTITY`, `STAPLE`), `isEssential`.
 
-**`MealPlan`** (R/O): `id`, `recipeId` (nullable), `recipeName`, `plannedDate`, `plannedTime`, `servings`, `status` (`PLANNED`, `COOKED`, `CANCELLED`), `cookingTaskId` (null unless the task is the caller's own, ADR 0016), `createdBy`, `cookedAt`.
+**`MealPlan`** (R/O): `id`, `recipeId` (nullable), `recipeName`, `plannedDate`, `plannedTime`, `servings`, `spiceLevel`, `extras`, `status` (`PLANNED`, `COOKED`, `CANCELLED`), `cookingTaskId` (null unless the task is the caller's own, ADR 0016), `createdBy`, `cookedAt`.
 
 **`DeductionPreview`** (R/O): `mealPlanId`, `lines` (array of `{ pantryItemId (nullable), ingredient, deduct (Quantity), currentlyHave (Quantity or null), remainingAfter (Quantity or null), state }`).
 
@@ -670,8 +673,8 @@ The reset link format is `{APP_BASE_URL}/reset-password#token=<token>`. The toke
 
 | Method | Path | Auth | Purpose | Request / query | Response | Notes |
 |---|---|---|---|---|---|---|
-| GET | `/recipes` | MEMBER | Ranked recipe list (S16, FR-COOK-03–05, FR-COOK-10) | `mealType`, `diet`, `cuisine` (repeatable), `maxPrepMinutes` (15, 30, 60 or any 1–600), `difficulty` (repeatable), `favouritesOnly` (bool), `usesIngredientId` (for "Find recipes" from expiring items), `showAll` (default false: hides match < 40%), `q`; `page`, `size` | `200 Page<RecipeCard>` | P. Default filters come from household settings only in the UI; the API applies only what is sent. Fixed sort: FR-COOK-05 ranking |
-| GET | `/recipes/{id}` | MEMBER | Recipe detail with availability (S17) | `servings` (1–20, default recipe servings) | `200 Recipe` | Quantities scaled linearly (FR-COOK-08) |
+| GET | `/recipes` | MEMBER | Ranked recipe list (S16, FR-COOK-03–05, FR-COOK-10) | `mealType`, `diet`, `cuisine` (repeatable), `maxPrepMinutes` (15, 30, 60 or any 1–600), `difficulty` (repeatable), `favouritesOnly` (bool), `usesIngredientId` (for "Find recipes" from expiring items), `availableOnly` (default false; true keeps recipes whose essential ingredients are all in the pantry), `highProtein` (bool), `q`; `page`, `size` | `200 Page<RecipeCard>` | P. Default filters come from household settings only in the UI; the API applies only what is sent. Fixed sort: FR-COOK-05 ranking |
+| GET | `/recipes/{id}` | MEMBER | Recipe detail with availability (S17) | `servings` (1–20, default recipe servings), `spice` (`MILD`, `REGULAR`, `HOT`, `EXTRA_HOT`), `extras` (repeatable, ≤ 6) | `200 Recipe` | Quantities scaled linearly (FR-COOK-08). Extras per serving (FR-COOK-13) |
 | POST | `/recipes` | MEMBER | Create custom recipe (US-44, S21) | `Recipe` writable fields | `201 Recipe` | Ingredients must be system or own custom |
 | POST | `/recipes/ideas` | MEMBER | AI recipe ideas for this kitchen (S20a, ADR 0032). Saves nothing | All optional: `wish` (≤ 200), `mealType`, `diet` (default: the household's), `maxPrepMinutes` (1–600), `exclude` (≤ 40 names already shown) | `200 RecipeIdeas`: `ideas` (array of `{ name, description, cuisine, diet, mealTypes, prepMinutes, difficulty, servings, steps, ingredients }`) | RL. Each ingredient has `name`, `ingredient` (null when it isn't in the catalogue yet), `quantity`, `unit`, `isEssential`, `state`. Save one with `POST /recipes`. `503 SERVICE_UNAVAILABLE` when AI is off or fails. Can take up to 90 s |
 | PATCH | `/recipes/{id}` | MEMBER* | Edit custom recipe | Writable fields + `version` | `200 Recipe` | *Owner or creator. `403 SYSTEM_RECIPE_READ_ONLY` |
@@ -680,7 +683,7 @@ The reset link format is `{APP_BASE_URL}/reset-password#token=<token>`. The toke
 | DELETE | `/recipes/{id}/photo` | MEMBER* | Remove the photo | — | `200 Recipe` | *Owner or creator. Raises `version` |
 | PUT | `/recipes/{id}/favourite` | MEMBER | Mark favourite (US-45) | — | `204` | Personal |
 | DELETE | `/recipes/{id}/favourite` | MEMBER | Unmark favourite | — | `204` | — |
-| POST | `/recipes/{id}/cook` | MEMBER | **Cook this** (US-43, J2, R2, R3) | `plannedDate` (today to +13 days), `plannedTime`, `servings` (1–20) | `201` **AR** (`data`: `MealPlan`) | **IK**. One transaction: meal plan + shopping additions + cooking task + reminder. `linkedChanges` drives the toast (DESIGN §7.13) |
+| POST | `/recipes/{id}/cook` | MEMBER | **Cook this** (US-43, J2, R2, R3) | `plannedDate` (today to +13 days), `plannedTime`, `servings` (1–20), `spiceLevel` (optional), `extras` (optional, ≤ 6) | `201` **AR** (`data`: `MealPlan`) | **IK**. One transaction: meal plan + shopping additions + cooking task + reminder. `linkedChanges` drives the toast (DESIGN §7.13) |
 | GET | `/meal-plans` | MEMBER | Meal plan (S20, FR-COOK-09) | `from`, `to` (max 14-day range, required), `status` (repeatable) | `200` array of `MealPlan` | Sorted by date and time |
 | POST | `/meal-plans/{id}/cancel` | MEMBER | Cancel a planned meal (FR-COOK-09) | — | `200` **AR** (`data`: `MealPlan`) | **IK**. Removes the cooking task and this meal's unbought shopping contributions. `409 INVALID_STATE` if not `PLANNED` |
 | GET | `/meal-plans/{id}/deduction-preview` | MEMBER | Data for "Update pantry?" (S19, R4) | — | `200 DeductionPreview` | — |
@@ -913,7 +916,7 @@ R3 and R9 record `UPDATE` rather than `CREATE` because a `CREATE` change carries
 | Provider | Open-Meteo forecast, archive and geocoding APIs (no API key) |
 | Data sent | Latitude and longitude of a city the user chose, and the city name typed in the search. **Never** the user's GPS location |
 | City | Each user picks their own (`weather_cities`); a trip has its own city |
-| Caching | In memory per rounded coordinate, 30 minutes (ARCHITECTURE.md §11.2) |
+| Caching | In memory per city, 30 minutes (ARCHITECTURE.md §11.2) |
 | Mapping | Weather codes, felt temperature and rain → `DayWeather`, scored by `Stylist`. Beyond 14 days: the same dates of last year (`TYPICAL`) |
 | Timeout / retry | 3 s; no retry |
 | Failure | `weather: null` and warning `WEATHER_UNAVAILABLE`; outfits are chosen without it (INT-03) |

@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -12,6 +13,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import com.homi.common.error.ErrorCode;
@@ -31,13 +33,17 @@ import com.homi.recipes.application.RecipeViews.RecipeDetail;
 import com.homi.recipes.application.RecipeViews.RecipeFilter;
 import com.homi.recipes.application.RecipeViews.RecipeInput;
 import com.homi.recipes.domain.AvailabilityState;
-import com.homi.recipes.domain.Diet;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.MealPlan;
 import com.homi.recipes.domain.MealPlanStatus;
+import com.homi.recipes.domain.NutritionBenefit;
+import com.homi.recipes.domain.NutritionFacts;
 import com.homi.recipes.domain.Recipe;
+import com.homi.recipes.domain.RecipeExtra;
 import com.homi.recipes.domain.RecipeMatch;
 import com.homi.recipes.domain.RecipeRanking;
 import com.homi.recipes.domain.RecipeRanking.RankedRecipe;
+import com.homi.recipes.domain.SpiceLevel;
 import com.homi.recipes.persistence.FavouriteRecipeRepository;
 import com.homi.recipes.persistence.MealPlanRepository;
 import com.homi.recipes.persistence.RecipeRepository;
@@ -90,14 +96,14 @@ public class RecipeService implements RecipeQueryService {
 
     // Recipe list and detail ------------------------------------------------------------------------
 
-    /** {@code GET /recipes}: filtered, then ranked by FR-COOK-05; below 40% hidden unless {@code showAll}. */
+    /** {@code GET /recipes}: every visible recipe that passes the filters, ranked by FR-COOK-05. */
     @Transactional(readOnly = true)
     public List<RecipeCard> list(UUID householdId, UUID userId, RecipeFilter filter, LocalDate today) {
         Set<UUID> favouriteIds = userId == null ? Set.of() : favourites.recipeIdsFor(userId);
         String q = filter.q() == null ? null : filter.q().strip().toLowerCase(Locale.ROOT);
         List<Recipe> candidates = recipes.findAllVisibleWithIngredients(householdId).stream()
                 .filter(recipe -> filter.mealType() == null || recipe.getMealTypes().contains(filter.mealType()))
-                .filter(recipe -> filter.diet() == null || suits(recipe.getDiet(), filter.diet()))
+                .filter(recipe -> filter.diet() == null || recipe.getDiet().suits(filter.diet()))
                 .filter(recipe -> filter.cuisines().isEmpty() || filter.cuisines().contains(recipe.getCuisine()))
                 .filter(recipe -> filter.maxPrepMinutes() == null || recipe.getPrepMinutes() <= filter.maxPrepMinutes())
                 .filter(recipe -> filter.difficulties().isEmpty() || filter.difficulties().contains(recipe.getDifficulty()))
@@ -106,16 +112,30 @@ public class RecipeService implements RecipeQueryService {
                         .anyMatch(line -> line.getIngredientId().equals(filter.usesIngredientId())))
                 .filter(recipe -> q == null || q.isEmpty() || recipe.getName().toLowerCase(Locale.ROOT).contains(q))
                 .toList();
-        return rankedCards(householdId, candidates, favouriteIds, filter.showAll(), today);
+        return rankedCards(householdId, candidates, favouriteIds, evaluated ->
+                (!filter.availableOnly() || evaluated.match().hasAllEssentials())
+                        && (!filter.highProtein()
+                                || NutritionBenefit.HIGH_PROTEIN.appliesTo(evaluated.nutrition().facts())), today);
     }
 
-    /** {@code GET /recipes/{id}}: quantities scaled to {@code servings} (FR-COOK-08), with availability. */
+    /** The recipe as written, for the servings asked for. */
     @Transactional(readOnly = true)
     public RecipeDetail detail(UUID householdId, UUID userId, boolean callerIsOwner, UUID recipeId,
             Integer servings, LocalDate today) {
+        return detail(householdId, userId, callerIsOwner, recipeId, servings, Customisation.NONE, today);
+    }
+
+    /**
+     * {@code GET /recipes/{id}}: quantities scaled to {@code servings} (FR-COOK-08) and adjusted to the
+     * customisation (FR-COOK-13), with availability and nutrition. {@code ingredients} stays as written.
+     */
+    @Transactional(readOnly = true)
+    public RecipeDetail detail(UUID householdId, UUID userId, boolean callerIsOwner, UUID recipeId,
+            Integer servings, Customisation customisation, LocalDate today) {
         Recipe recipe = visibleRecipe(householdId, recipeId);
+        requireSuitable(customisation, recipe);
         int target = servings == null ? recipe.getServings() : requireServings(servings);
-        Evaluated evaluated = matching.evaluate(householdId, recipe, target, today);
+        Evaluated evaluated = matching.evaluate(householdId, recipe, target, customisation, today);
         boolean isFavourite = userId != null && favourites.recipeIdsFor(userId).contains(recipeId);
         List<AvailabilityLine> availability = evaluated.lines().stream()
                 .map(line -> new AvailabilityLine(line.ingredient(), line.needed(), line.unit(), line.have(),
@@ -127,9 +147,28 @@ public class RecipeService implements RecipeQueryService {
                 .map(line -> new RecipeViews.RecipeLine(refs.get(line.getIngredientId()), line.getQuantity(),
                         Unit.valueOf(line.getUnit()), line.isEssential()))
                 .toList();
-        return new RecipeDetail(card(evaluated.recipe(), evaluated.match(), isFavourite), recipe.getDescription(),
+        return new RecipeDetail(card(evaluated, customisation, isFavourite), recipe.getDescription(),
                 recipe.getSteps(), recipe.getServings(), lines, availability, recipe.getCreatedByUserId(),
-                canEdit(recipe, userId, callerIsOwner), recipe.getVersion());
+                canEdit(recipe, userId, callerIsOwner), recipe.getVersion(), customisation,
+                options(householdId, recipe));
+    }
+
+    private RecipeViews.RecipeOptions options(UUID householdId, Recipe recipe) {
+        List<RecipeExtra> suitable = Arrays.stream(RecipeExtra.values())
+                .filter(extra -> extra.suits(recipe.isSweet()))
+                .toList();
+        Map<String, UUID> ids = pantry.systemIngredientIds(suitable.stream().map(RecipeExtra::ingredientKey).toList());
+        Map<UUID, IngredientRef> refs = pantry.ingredients(householdId, ids.values());
+        List<RecipeViews.ExtraOption> extras = suitable.stream().map(extra -> {
+            IngredientRef ingredient = refs.get(ids.get(extra.ingredientKey()));
+            return new RecipeViews.ExtraOption(extra, extra.kind(), extra.diet(), ingredient, extra.amountPerServing(),
+                    ingredient.canonicalUnit());
+        }).toList();
+        List<SpiceLevel> spiceLevels = recipe.isSweet() ? List.of()
+                : Arrays.stream(SpiceLevel.values())
+                        .filter(level -> level != SpiceLevel.MILD || matching.hasChilli(recipe))
+                        .toList();
+        return new RecipeViews.RecipeOptions(spiceLevels, extras);
     }
 
     @Override
@@ -138,7 +177,8 @@ public class RecipeService implements RecipeQueryService {
         List<Recipe> forMeal = recipes.findAllVisibleWithIngredients(householdId).stream()
                 .filter(recipe -> recipe.getMealTypes().contains(mealType))
                 .toList();
-        return rankedCards(householdId, forMeal, Set.of(), false, today).stream().findFirst();
+        return rankedCards(householdId, forMeal, Set.of(), evaluated -> evaluated.match().isGoodSuggestion(), today)
+                .stream().findFirst();
     }
 
     @Override
@@ -158,7 +198,7 @@ public class RecipeService implements RecipeQueryService {
                 .filter(recipe -> recipe.getIngredients().stream()
                         .anyMatch(line -> line.getIngredientId().equals(ingredientId)))
                 .toList();
-        return rankedCards(householdId, using, Set.of(), true, today);
+        return rankedCards(householdId, using, Set.of(), evaluated -> true, today);
     }
 
     // Custom recipes --------------------------------------------------------------------------------
@@ -252,16 +292,17 @@ public class RecipeService implements RecipeQueryService {
      * same transaction.
      */
     public MealPlanView cookThis(UUID householdId, UUID userId, UUID recipeId, LocalDate plannedDate,
-            LocalTime plannedTime, int servings, UUID actionBatchId, LocalDate today) {
+            LocalTime plannedTime, int servings, Customisation customisation, UUID actionBatchId, LocalDate today) {
         if (plannedDate == null || plannedTime == null || plannedDate.isBefore(today)
                 || plannedDate.isAfter(today.plusDays(MAX_DAYS_AHEAD))) {
             throw new HomiException(ErrorCode.VALIDATION_FAILED, "Plan a date from today up to 13 days ahead");
         }
         Recipe recipe = visibleRecipe(householdId, recipeId);
+        requireSuitable(customisation, recipe);
         MealPlan plan = mealPlans.save(new MealPlan(householdId, recipe, plannedDate, plannedTime,
-                requireServings(servings), userId));
+                requireServings(servings), customisation, userId));
         events.publishEvent(new RecipeScheduled(householdId, userId, plan.getId(), recipe.getId(), plannedDate,
-                plannedTime, plan.getServings(), actionBatchId));
+                plannedTime, plan.getServings(), customisation, actionBatchId));
         return view(plan);
     }
 
@@ -300,7 +341,8 @@ public class RecipeService implements RecipeQueryService {
         if (recipe.isEmpty()) {
             return new DeductionPreview(plan.getId(), List.of());
         }
-        Evaluated evaluated = matching.evaluate(householdId, recipe.get(), plan.getServings(), today);
+        Evaluated evaluated = matching.evaluate(householdId, recipe.get(), plan.getServings(),
+                plan.getCustomisation(), today);
         List<DeductionLine> lines = evaluated.lines().stream()
                 .filter(line -> line.state() != AvailabilityState.STAPLE)
                 .map(RecipeService::deductionLine)
@@ -332,24 +374,47 @@ public class RecipeService implements RecipeQueryService {
     // Helpers -----------------------------------------------------------------------------------------
 
     private List<RecipeCard> rankedCards(UUID householdId, List<Recipe> candidates, Set<UUID> favouriteIds,
-            boolean showAll, LocalDate today) {
-        List<Evaluated> evaluated = matching.evaluateAll(householdId, candidates, Recipe::getServings, today);
+            Predicate<Evaluated> shown, LocalDate today) {
+        List<Evaluated> evaluated = matching.evaluateAll(householdId, candidates, today).stream().filter(shown).toList();
         Map<UUID, Evaluated> byId = evaluated.stream()
                 .collect(Collectors.toMap(e -> e.recipe().getId(), Function.identity()));
         List<RankedRecipe> ranked = RecipeRanking.rank(evaluated.stream()
                 .map(e -> new RankedRecipe(e.recipe().getId(), e.recipe().getName(), e.recipe().getPrepMinutes(),
                         e.match()))
-                .toList(), showAll);
+                .toList());
         return ranked.stream()
-                .map(r -> card(byId.get(r.recipeId()).recipe(), r.match(), favouriteIds.contains(r.recipeId())))
+                .map(r -> card(byId.get(r.recipeId()), Customisation.NONE, favouriteIds.contains(r.recipeId())))
                 .toList();
     }
 
-    private static RecipeCard card(Recipe recipe, RecipeMatch match, boolean isFavourite) {
-        return new RecipeCard(recipe.getId(), recipe.getName(), recipe.getCuisine(), recipe.getDiet(),
+    private static RecipeCard card(Evaluated evaluated, Customisation customisation, boolean isFavourite) {
+        Recipe recipe = evaluated.recipe();
+        RecipeMatch match = evaluated.match();
+        return new RecipeCard(recipe.getId(), recipe.getName(), recipe.getCuisine(),
+                customisation.dietWith(recipe.getDiet()),
                 recipe.getMealTypes(), recipe.getPrepMinutes(), recipe.getDifficulty(), recipe.getServings(),
                 recipe.getImageUrl(), !recipe.isSystem(), isFavourite, match.matchScore(), match.missingEssential(),
-                match.usesExpiringItems(), match.availableCount(), match.requiredCount());
+                match.usesExpiringItems(), match.availableCount(), match.requiredCount(),
+                nutrition(evaluated.nutrition()));
+    }
+
+    /** Null when nothing is known about any ingredient. */
+    private static RecipeViews.Nutrition nutrition(RecipeMatching.ServingNutrition serving) {
+        NutritionFacts facts = serving.facts();
+        if (!serving.isComplete() && facts.equals(NutritionFacts.ZERO)) {
+            return null;
+        }
+        List<NutritionBenefit> benefits = NutritionBenefit.of(facts).stream()
+                .filter(benefit -> serving.isComplete() || !benefit.isUpperLimit())
+                .toList();
+        return new RecipeViews.Nutrition((int) Math.round(facts.calories()), oneDecimal(facts.proteinG()),
+                oneDecimal(facts.carbsG()), oneDecimal(facts.fatG()), oneDecimal(facts.fibreG()),
+                oneDecimal(facts.ironMg()), (int) Math.round(facts.calciumMg()), (int) Math.round(facts.vitaminCMg()),
+                benefits, serving.isComplete());
+    }
+
+    private static double oneDecimal(double value) {
+        return Math.round(value * 10) / 10.0;
     }
 
     private static DeductionLine deductionLine(RecipeMatching.Line line) {
@@ -364,21 +429,10 @@ public class RecipeService implements RecipeQueryService {
                 remaining == null ? null : stock.itemTotal(), remaining, stock.itemUnit(), line.state());
     }
 
-    /**
-     * A diet filter shows recipes suitable for that diet: vegan within vegetarian, vegetarian within
-     * eggetarian, and everything within non-vegetarian.
-     */
-    static boolean suits(Diet recipeDiet, Diet wanted) {
-        return dietRank(recipeDiet) <= dietRank(wanted);
-    }
-
-    private static int dietRank(Diet diet) {
-        return switch (diet) {
-            case VEGAN -> 0;
-            case VEGETARIAN -> 1;
-            case EGGETARIAN -> 2;
-            case NON_VEGETARIAN -> 3;
-        };
+    private static void requireSuitable(Customisation customisation, Recipe recipe) {
+        if (!customisation.suits(recipe.isSweet())) {
+            throw new HomiException(ErrorCode.VALIDATION_FAILED, "Those options are not available for this recipe");
+        }
     }
 
     private void cancelPlan(MealPlan plan, UUID actionBatchId) {
@@ -458,7 +512,7 @@ public class RecipeService implements RecipeQueryService {
 
     private static MealPlanView view(MealPlan plan) {
         return new MealPlanView(plan.getId(), plan.getRecipeId(), plan.getRecipeName(), plan.getPlannedDate(),
-                plan.getPlannedTime(), plan.getServings(), plan.getStatus(), plan.getCreatedByUserId(),
+                plan.getPlannedTime(), plan.getServings(), plan.getCustomisation(), plan.getStatus(), plan.getCreatedByUserId(),
                 plan.getCookedAt());
     }
 }

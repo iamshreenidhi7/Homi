@@ -27,9 +27,13 @@ import com.homi.recipes.application.RecipeViews.RecipeFilter;
 import com.homi.recipes.application.RecipeViews.RecipeInput;
 import com.homi.recipes.domain.AvailabilityState;
 import com.homi.recipes.domain.Cuisine;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Difficulty;
 import com.homi.recipes.domain.MealPlanStatus;
+import com.homi.recipes.domain.NutritionBenefit;
+import com.homi.recipes.domain.RecipeExtra;
+import com.homi.recipes.domain.SpiceLevel;
 import com.homi.shopping.application.ShoppingCommandService;
 import com.homi.shopping.application.ShoppingSource;
 
@@ -73,26 +77,27 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void ranksByMatchScoreAndHidesWeakMatchesUnlessShowAll() {
+    void listsEveryRecipeAndNarrowsToThePantryOnRequest_FR_COOK_10() {
         UUID riceDish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true), line(onion, "100", Unit.G, false)));
         UUID paneerDish = create("Zz test paneer", List.of(line(paneer, "200", Unit.G, true), line(tomato, "100", Unit.G, false)));
         stock(rice, "1", Unit.KG);
         stock(onion, "500", Unit.G);
 
-        List<RecipeCard> all = recipes.list(home.householdId(), home.userId(), filter("zz test", true), TODAY);
-        List<RecipeCard> shown = recipes.list(home.householdId(), home.userId(), filter("zz test", false), TODAY);
+        List<RecipeCard> all = recipes.list(home.householdId(), home.userId(), filter("zz test"), TODAY);
+        List<RecipeCard> fromPantry = recipes.list(home.householdId(), home.userId(), new RecipeFilter(null, null, null, null, null,
+                false, null, "zz test", true, false), TODAY);
 
         assertThat(all).extracting(RecipeCard::id).containsExactly(riceDish, paneerDish);
         assertThat(all.get(0).matchScore()).isEqualTo(100);
         assertThat(all.get(1).missingEssential()).containsExactly("Paneer");
-        assertThat(shown).extracting(RecipeCard::id).containsExactly(riceDish);
+        assertThat(fromPantry).extracting(RecipeCard::id).containsExactly(riceDish);
     }
 
     @Test
     void staplesCountAsAvailable() {
         create("Zz test salted rice", List.of(line(rice, "200", Unit.G, true), line(salt, "5", Unit.G, false)));
 
-        assertThat(recipes.list(home.householdId(), home.userId(), filter("zz test", true), TODAY))
+        assertThat(recipes.list(home.householdId(), home.userId(), filter("zz test"), TODAY))
                 .singleElement().satisfies(card -> assertThat(card.matchScore()).isEqualTo(50));
     }
 
@@ -116,13 +121,13 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
         UUID dish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true)));
 
         MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY.plusDays(1),
-                MealType.DINNER.defaultTime(), 3, null, TODAY);
+                MealType.DINNER.defaultTime(), 3, Customisation.NONE, null, TODAY);
 
         assertThat(plan.status()).isEqualTo(MealPlanStatus.PLANNED);
         assertThat(events.stream(RecipeScheduled.class)).singleElement()
                 .satisfies(event -> assertThat(event.mealPlanId()).isEqualTo(plan.id()));
         assertErrorCode(() -> recipes.cookThis(home.householdId(), home.userId(), dish, TODAY.plusDays(14),
-                LocalTime.NOON, 2, null, TODAY), ErrorCode.VALIDATION_FAILED);
+                LocalTime.NOON, 2, Customisation.NONE, null, TODAY), ErrorCode.VALIDATION_FAILED);
         assertErrorCode(() -> recipes.mealPlans(home.householdId(), TODAY, TODAY.plusDays(14), null),
                 ErrorCode.VALIDATION_FAILED);
         assertThat(recipes.mealPlans(home.householdId(), TODAY, TODAY.plusDays(13), null)).hasSize(1);
@@ -132,7 +137,7 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
     void cancellingRemovesTheMealsShoppingContributionsOnce() {
         UUID dish = create("Zz test paneer", List.of(line(paneer, "200", Unit.G, true)));
         MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.of(20, 0), 2,
-                null, TODAY);
+                Customisation.NONE, null, TODAY);
         shopping.addOrMerge(home.householdId(), null, ShoppingCommandService.AddRequest.ingredient(paneer,
                 new BigDecimal("200"), Unit.G, ShoppingSource.RECIPE, plan.id(), "R2:test:" + plan.id()));
 
@@ -148,7 +153,7 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
         UUID dish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true), line(salt, "5", Unit.G, false),
                 line(onion, "100", Unit.G, false)));
         stock(rice, "1", Unit.KG);
-        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2, null, TODAY);
+        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2, Customisation.NONE, null, TODAY);
 
         List<DeductionLine> lines = recipes.deductionPreview(home.householdId(), plan.id(), TODAY).lines();
 
@@ -163,7 +168,7 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
     @Test
     void confirmingCookedMarksThePlanAndPublishesTheDeductionsOnce() {
         UUID dish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true)));
-        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2, null, TODAY);
+        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2, Customisation.NONE, null, TODAY);
 
         MealPlanView cooked = recipes.confirmCooked(home.householdId(), home.userId(), plan.id(),
                 List.of(new ConfirmedDeduction(rice, new BigDecimal("200"), Unit.G)), null);
@@ -199,7 +204,7 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
     @Test
     void deletingARecipeWithPlannedMealsNeedsConfirmation() {
         UUID dish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true)));
-        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2, null, TODAY);
+        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2, Customisation.NONE, null, TODAY);
 
         assertErrorCode(() -> recipes.delete(home.householdId(), home.userId(), false, dish, false, null), ErrorCode.IN_USE);
         recipes.delete(home.householdId(), home.userId(), false, dish, true, null);
@@ -213,9 +218,103 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
 
     @Test
     void dietFilterIncludesStricterDiets() {
-        assertThat(RecipeService.suits(Diet.VEGAN, Diet.VEGETARIAN)).isTrue();
-        assertThat(RecipeService.suits(Diet.EGGETARIAN, Diet.VEGETARIAN)).isFalse();
-        assertThat(RecipeService.suits(Diet.VEGETARIAN, Diet.NON_VEGETARIAN)).isTrue();
+        assertThat(Diet.VEGAN.suits(Diet.VEGETARIAN)).isTrue();
+        assertThat(Diet.EGGETARIAN.suits(Diet.VEGETARIAN)).isFalse();
+        assertThat(Diet.VEGETARIAN.suits(Diet.NON_VEGETARIAN)).isTrue();
+    }
+
+    @Test
+    void customisationChangesTheIngredientsDietAndNutrition_FR_COOK_13() {
+        UUID chilli = TestHouseholds.systemIngredient(jdbc, "green_chilli");
+        UUID dish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true), line(chilli, "10", Unit.G, false)));
+        RecipeDetail plain = recipes.detail(home.householdId(), home.userId(), false, dish, 4, TODAY);
+
+        RecipeDetail custom = recipes.detail(home.householdId(), home.userId(), false, dish, 4,
+                new Customisation(SpiceLevel.EXTRA_HOT, List.of(RecipeExtra.CHICKEN_BREAST)), TODAY);
+
+        assertThat(needed(plain)).containsExactly("Rice 400", "Green chilli 20");
+        assertThat(needed(custom)).containsExactly("Rice 400", "Green chilli 40", "Chicken breast 300");
+        assertThat(custom.card().diet()).isEqualTo(Diet.NON_VEGETARIAN);
+        assertThat(custom.card().nutrition().proteinG()).isGreaterThan(plain.card().nutrition().proteinG() + 15);
+        assertThat(custom.ingredients()).hasSize(2);
+        assertThat(plain.options().spiceLevels()).containsExactly(SpiceLevel.values());
+        assertThat(plain.options().extras()).extracting(option -> option.extra().kind())
+                .containsOnly(RecipeExtra.Kind.PROTEIN, RecipeExtra.Kind.VEGETABLE);
+    }
+
+    @Test
+    void anExtraTheRecipeAlreadyUsesIsAddedToItsLine_FR_COOK_13() {
+        UUID dish = create("Zz test paneer", List.of(line(paneer, "200", Unit.G, true)));
+
+        RecipeDetail custom = recipes.detail(home.householdId(), home.userId(), false, dish, 2,
+                new Customisation(SpiceLevel.HOT, List.of(RecipeExtra.PANEER)), TODAY);
+
+        assertThat(needed(custom)).containsExactly("Paneer 300", "Red chilli powder 2");
+        assertThat(custom.options().spiceLevels()).doesNotContain(SpiceLevel.MILD);
+    }
+
+    @Test
+    void sweetDishesTakeToppingsAndNoChilli_FR_COOK_13() {
+        UUID kheer = jdbc.sql("SELECT id FROM recipes WHERE seed_key = 'rice_kheer'").query(UUID.class).single();
+
+        RecipeDetail detail = recipes.detail(home.householdId(), home.userId(), false, kheer, null, TODAY);
+
+        assertThat(detail.options().spiceLevels()).isEmpty();
+        assertThat(detail.options().extras()).isNotEmpty()
+                .allSatisfy(option -> assertThat(option.extra().kind()).isEqualTo(RecipeExtra.Kind.TOPPING));
+        assertErrorCode(() -> recipes.cookThis(home.householdId(), home.userId(), kheer, TODAY, LocalTime.NOON, 2,
+                new Customisation(SpiceLevel.HOT, List.of()), null, TODAY), ErrorCode.VALIDATION_FAILED);
+        assertErrorCode(() -> recipes.detail(home.householdId(), home.userId(), false, kheer, 2,
+                new Customisation(SpiceLevel.REGULAR, List.of(RecipeExtra.PRAWNS)), TODAY), ErrorCode.VALIDATION_FAILED);
+    }
+
+    @Test
+    void theDeductionPreviewFollowsTheCustomisation_FR_COOK_13() {
+        UUID dish = create("Zz test rice", List.of(line(rice, "200", Unit.G, true)));
+        MealPlanView plan = recipes.cookThis(home.householdId(), home.userId(), dish, TODAY, LocalTime.NOON, 2,
+                new Customisation(SpiceLevel.REGULAR, List.of(RecipeExtra.PANEER)), null, TODAY);
+
+        assertThat(recipes.deductionPreview(home.householdId(), plan.id(), TODAY).lines())
+                .extracting(line -> line.ingredient().name() + " " + line.deduct().stripTrailingZeros().toPlainString())
+                .containsExactly("Rice 200", "Paneer 100");
+        assertThat(events.stream(RecipeScheduled.class)).singleElement()
+                .satisfies(event -> assertThat(event.customisation().extras()).containsExactly(RecipeExtra.PANEER));
+    }
+
+    @Test
+    void highProteinFilterKeepsOnlyHighProteinRecipes_FR_COOK_14() {
+        List<RecipeCard> all = recipes.list(home.householdId(), home.userId(), RecipeFilter.none(), TODAY);
+        List<RecipeCard> highProtein = recipes.list(home.householdId(), home.userId(),
+                new RecipeFilter(null, null, null, null, null, false, null, null, false, true), TODAY);
+
+        assertThat(highProtein).hasSizeBetween(20, all.size() - 20).allSatisfy(card -> {
+            assertThat(card.nutrition().proteinG()).isGreaterThanOrEqualTo(20);
+            assertThat(card.nutrition().benefits()).contains(NutritionBenefit.HIGH_PROTEIN);
+        });
+    }
+
+    @Test
+    void unknownIngredientsMakeTheNutritionAnEstimateFromTheRest_FR_COOK_12() {
+        UUID unknown = UUID.randomUUID();
+        jdbc.sql("""
+                INSERT INTO ingredients (id, household_id, name, category, canonical_unit)
+                VALUES (?, ?, 'Zz home spice', 'SPICES', 'G')""").params(unknown, home.householdId()).update();
+        UUID partly = create("Zz test partly", List.of(line(tomato, "100", Unit.G, true), line(unknown, "5", Unit.G, false)));
+        UUID nothing = create("Zz test nothing", List.of(line(unknown, "5", Unit.G, true)));
+
+        var nutrition = recipes.detail(home.householdId(), home.userId(), false, partly, null, TODAY).card().nutrition();
+
+        assertThat(nutrition.isComplete()).isFalse();
+        assertThat(nutrition.calories()).isPositive();
+        assertThat(nutrition.benefits()).noneMatch(NutritionBenefit::isUpperLimit);
+        assertThat(recipes.detail(home.householdId(), home.userId(), false, nothing, null, TODAY).card().nutrition())
+                .isNull();
+    }
+
+    private static List<String> needed(RecipeDetail detail) {
+        return detail.availability().stream()
+                .map(line -> line.ingredient().name() + " " + line.needed().stripTrailingZeros().toPlainString())
+                .toList();
     }
 
     private UUID create(String name, List<IngredientInput> lines) {
@@ -231,8 +330,8 @@ class RecipeServiceIntegrationTest extends PostgresIntegrationTest {
         return new IngredientInput(ingredientId, new BigDecimal(quantity), unit, essential);
     }
 
-    private static RecipeFilter filter(String q, boolean showAll) {
-        return new RecipeFilter(null, null, null, null, null, false, null, q, showAll);
+    private static RecipeFilter filter(String q) {
+        return new RecipeFilter(null, null, null, null, null, false, null, q, false, false);
     }
 
     private void stock(UUID ingredientId, String quantity, Unit unit) {

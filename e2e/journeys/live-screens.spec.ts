@@ -41,7 +41,7 @@ test('every screen loads from the real API without errors', async ({ page }, inf
   await api.addClothing({ name: 'Black jeans', category: 'BOTTOM', colour: 'BLACK', occasions: ['COLLEGE_OFFICE', 'CASUAL'] });
   await api.addClothing({ name: 'White sneakers', category: 'FOOTWEAR', colour: 'WHITE', occasions: ['COLLEGE_OFFICE', 'CASUAL'] });
   const device = await api.post<{ id: string }>('/devices', { name: 'Hall light', type: 'LIGHT', room: 'Hall' });
-  const recipes = await api.get<{ items: { id: string }[] }>('/recipes?size=1&showAll=true');
+  const recipes = await api.get<{ items: { id: string }[] }>('/recipes?size=1');
   expect(recipes.items.length, 'the recipe catalogue is seeded').toBeGreaterThan(0);
 
   const screens: [string, string][] = [

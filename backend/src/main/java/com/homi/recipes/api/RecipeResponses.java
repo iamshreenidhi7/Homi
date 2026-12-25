@@ -16,14 +16,18 @@ import com.homi.recipes.application.RecipeViews.AvailabilityLine;
 import com.homi.recipes.application.RecipeViews.DeductionLine;
 import com.homi.recipes.application.RecipeViews.DeductionPreview;
 import com.homi.recipes.application.RecipeViews.MealPlanView;
+import com.homi.recipes.application.RecipeViews.Nutrition;
 import com.homi.recipes.application.RecipeViews.RecipeCard;
 import com.homi.recipes.application.RecipeViews.RecipeDetail;
 import com.homi.recipes.application.RecipeViews.RecipeLine;
+import com.homi.recipes.application.RecipeViews.RecipeOptions;
 import com.homi.recipes.domain.AvailabilityState;
 import com.homi.recipes.domain.Cuisine;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Difficulty;
 import com.homi.recipes.domain.MealPlanStatus;
+import com.homi.recipes.domain.RecipeExtra;
+import com.homi.recipes.domain.SpiceLevel;
 import com.homi.recipes.application.MealType;
 
 import com.fasterxml.jackson.annotation.JsonUnwrapped;
@@ -72,7 +76,8 @@ final class RecipeResponses {
             int matchScore, List<String> missingEssential, boolean usesExpiringItems, int availableCount,
             int requiredCount, @Nullable String description, int servings, List<String> steps,
             List<RecipeIngredientResponse> ingredients, List<AvailabilityResponse> availability,
-            @Nullable UserRef createdBy, boolean canEdit, int version) {
+            @Nullable UserRef createdBy, boolean canEdit, int version, @Nullable Nutrition nutrition,
+            SpiceLevel spiceLevel, List<RecipeExtra> extras, RecipeOptions options) {
 
         static RecipeResponse from(RecipeDetail detail, Function<UUID, UserRef> members) {
             RecipeCard card = detail.card();
@@ -83,7 +88,8 @@ final class RecipeResponses {
                     detail.ingredients().stream().map(RecipeIngredientResponse::from).toList(),
                     detail.availability().stream().map(AvailabilityResponse::from).toList(),
                     card.isCustom() ? members.apply(detail.createdByUserId()) : null, detail.canEdit(),
-                    detail.version());
+                    detail.version(), card.nutrition(), detail.customisation().spiceLevel(),
+                    detail.customisation().extras(), detail.options());
         }
     }
 
@@ -128,12 +134,14 @@ final class RecipeResponses {
      */
     @Schema(name = "MealPlan")
     record MealPlanResponse(UUID id, @Nullable UUID recipeId, String recipeName, LocalDate plannedDate,
-            LocalTime plannedTime, int servings, MealPlanStatus status, @Nullable UUID cookingTaskId,
+            LocalTime plannedTime, int servings, SpiceLevel spiceLevel, List<RecipeExtra> extras,
+            MealPlanStatus status, @Nullable UUID cookingTaskId,
             UserRef createdBy, @Nullable Instant cookedAt) {
 
         static MealPlanResponse from(MealPlanView view, UUID cookingTaskId, Function<UUID, UserRef> members) {
             return new MealPlanResponse(view.id(), view.recipeId(), view.recipeName(), view.plannedDate(),
-                    view.plannedTime(), view.servings(), view.status(), cookingTaskId,
+                    view.plannedTime(), view.servings(), view.customisation().spiceLevel(),
+                    view.customisation().extras(), view.status(), cookingTaskId,
                     members.apply(view.createdByUserId()), view.cookedAt());
         }
     }

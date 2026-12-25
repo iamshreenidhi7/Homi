@@ -147,6 +147,12 @@ export type PantryLogEntry = S['PantryLogEntry'];
 export type RecipeCard = S['RecipeCard'];
 export type Recipe = S['Recipe'];
 export type RecipeIngredient = S['RecipeIngredient'];
+/** Estimated for one serving; follows the chosen spice level and extras (ADR 0034). */
+export type Nutrition = S['Nutrition'];
+export type NutritionBenefit = Nutrition['benefits'][number];
+export type SpiceLevel = Recipe['spiceLevel'];
+export type RecipeExtra = Recipe['extras'][number];
+export type RecipeExtraOption = Recipe['options']['extras'][number];
 export type IngredientAvailability = S['IngredientAvailability'];
 export type AvailabilityState = IngredientAvailability['state'];
 /** An AI suggestion from `POST /recipes/ideas`; not saved until the user asks (ADR 0032). */

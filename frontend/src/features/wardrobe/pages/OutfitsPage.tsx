@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Bookmark, Shirt, Shuffle, Sparkles } from 'lucide-react';
+import { Bookmark, Shirt, Shuffle } from 'lucide-react';
 import type { ClothingCategory, ClothingColour, ClothingItem, Occasion, OutfitOption, OutfitOptionsRequest, StylePriority } from '@/api/contract';
-import { Button, ChipRow, EmptyState, ErrorState, FilterChip, LoadingState, SegmentedControl, SelectField, SkeletonCards, TextField, useToast } from '@/design-system';
+import { Button, ChipRow, EmptyState, ErrorState, FilterChip, LoadingState, SegmentedControl, SelectField, SkeletonCards, useToast } from '@/design-system';
 import { page } from '@/app/layout/page';
 import { useToday } from '@/app/hooks/useToday';
 import { useActionResult } from '@/lib/actions/useActionResult';
@@ -14,6 +14,7 @@ import { useOutfitOptions, useSaveOutfit, useWearOutfit } from '../api/queries';
 import { AddClothesSheet } from '../components/AddClothesSheet';
 import { OutfitCarousel } from '../components/OutfitCarousel';
 import { OutfitOptionCard } from '../components/OutfitOptionCard';
+import { OutfitRequestForm } from '../components/OutfitRequestForm';
 import { WardrobeHeader } from '../components/WardrobeHeader';
 import { WeatherPanel } from '../components/WeatherPanel';
 import { WorthAdding } from '../components/WorthAdding';
@@ -33,7 +34,6 @@ export function OutfitsPage() {
   const toast = useToast();
   const showResult = useActionResult();
   const showSuggestions = useSuggestionToasts();
-  const [text, setText] = useSessionState('outfits.text', '');
   const [request, setRequest] = useSessionState<OutfitOptionsRequest>('outfits.request', {});
   const [adding, setAdding] = useState<{ open: boolean; category: ClothingCategory | null }>({ open: false, category: null });
   const query = useOutfitOptions(request);
@@ -68,18 +68,7 @@ export function OutfitsPage() {
   return (
     <div className={page.container}>
       <WardrobeHeader documentTitle="Outfits" />
-      <form
-        className={styles.ask}
-        onSubmit={(e) => {
-          e.preventDefault();
-          setRequest(text.trim() ? { text: text.trim() } : {});
-        }}
-      >
-        <TextField label="What are you dressing for?" placeholder="e.g. Office party tomorrow, something red and comfy" maxLength={200} value={text} onChange={(e) => setText(e.target.value)} />
-        <Button type="submit" variant="primary" icon={Sparkles} loading={query.isFetching && Boolean(request.text)}>
-          Get outfits
-        </Button>
-      </form>
+      <OutfitRequestForm loading={query.isFetching && Boolean(request.text)} onAsk={(text) => setRequest(text ? { text } : {})} />
 
       {query.isPending ? (
         <LoadingState>

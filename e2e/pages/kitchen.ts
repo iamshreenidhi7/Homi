@@ -9,7 +9,7 @@ export class RecipesPage extends Screen {
     return this;
   }
 
-  async meal(name: 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'): Promise<void> {
+  async meal(name: 'All' | 'Breakfast' | 'Lunch' | 'Dinner' | 'Snack'): Promise<void> {
     await this.page.getByRole('radio', { name }).click();
   }
 

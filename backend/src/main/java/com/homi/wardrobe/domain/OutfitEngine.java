@@ -151,7 +151,7 @@ public final class OutfitEngine {
     private static void addFirstMatching(List<Piece> pieces, List<Piece> base, List<Piece> extras) {
         extras.stream()
                 .filter(extra -> base.stream().allMatch(piece ->
-                        ColourCompatibility.score(piece.colour(), extra.colour()) >= ColourCompatibility.OK))
+                        ColourCompatibility.goesWith(piece.colour(), extra.colour(), extra.category())))
                 .findFirst()
                 .ifPresent(pieces::add);
     }

@@ -13,6 +13,7 @@ import { formatTime } from '@/lib/format/time';
 import { newId } from '@/lib/ids';
 import { useCancelMeal, useMealPlans } from '../api/queries';
 import { CookedConfirmationSheet } from '../components/CookedConfirmationSheet';
+import { choicesQuery, describeChoices } from '../choices';
 import { RecipeThumb } from '../components/RecipeImage';
 import styles from '../components/recipes.module.css';
 
@@ -93,8 +94,8 @@ export function MealPlanPage() {
                     className={styles.mealRow}
                     media={<RecipeThumb name={m.recipeName} />}
                     title={m.recipeName}
-                    to={m.recipeId ? `/kitchen/recipes/${m.recipeId}` : undefined}
-                    meta={[formatTime(m.plannedTime) || 'Anytime', `${m.servings} ${m.servings === 1 ? 'serving' : 'servings'}`]}
+                    to={m.recipeId ? `/kitchen/recipes/${m.recipeId}${choicesQuery(m)}` : undefined}
+                    meta={[formatTime(m.plannedTime) || 'Anytime', `${m.servings} ${m.servings === 1 ? 'serving' : 'servings'}`, ...describeChoices(m)]}
                     trailing={
                       <>
                         <Badge tone={STATUS[m.status].tone}>{STATUS[m.status].label}</Badge>

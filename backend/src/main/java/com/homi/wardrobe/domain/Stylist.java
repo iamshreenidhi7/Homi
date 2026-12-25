@@ -248,7 +248,7 @@ public final class Stylist {
     static java.util.stream.Stream<Garment> matching(List<Garment> base, List<Garment> extras) {
         // Gold and silver go with every colour.
         return extras.stream().filter(extra -> extra.isJewellery() || base.stream().allMatch(piece ->
-                ColourCompatibility.score(piece.colour(), extra.colour()) >= ColourCompatibility.OK));
+                ColourCompatibility.goesWith(piece.colour(), extra.colour(), extra.category())));
     }
 
     private static List<Garment> with(List<Garment> pieces, Garment extra) {
@@ -375,7 +375,7 @@ public final class Stylist {
         }
         Optional<Garment> jewellery = pieces.stream().filter(Garment::isJewellery).findFirst();
         if (isDressy(occasion) && jewellery.isPresent()) {
-            reasons.pro("Your " + lower(jewellery.get().label()) + " dresses it up");
+            reasons.pro("Dressed up with your " + lower(jewellery.get().label()));
         } else if (isDressy(occasion) && pieces.stream().allMatch(garment -> ColourCompatibility.isNeutral(garment.colour()))
                 && pieces.stream().noneMatch(Garment::isPatterned)) {
             reasons.con("Quite plain for a festive or party look");
@@ -383,7 +383,7 @@ public final class Stylist {
         }
         Optional<Garment> borrowed = pieces.stream().filter(garment -> !isMeantFor(garment, occasion)).findFirst();
         if (borrowed.isPresent()) {
-            reasons.con("Your " + lower(borrowed.get().label()) + " is usually for other occasions");
+            reasons.con("Not your usual pick for this occasion: " + lower(borrowed.get().label()));
             specific -= 30;
         } else if (specific >= GOOD_SCORE) {
             reasons.pro("Every piece is meant for this occasion");

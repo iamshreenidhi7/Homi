@@ -34,7 +34,8 @@ class RecipePhotoServiceTest {
 
     @Test
     void aFailedUploadLeavesTheRecipeUnchanged() {
-        RecipeDetail unchanged = new RecipeDetail(null, null, null, 2, null, null, user, true, 0);
+        RecipeDetail unchanged = new RecipeDetail(null, null, null, 2, null, null, user, true, 0,
+                null, null);
         when(photos.storeRecipePhoto(household, recipe, bytes)).thenReturn(Optional.empty());
         when(recipes.detail(household, user, false, recipe, null, TODAY)).thenReturn(unchanged);
 
