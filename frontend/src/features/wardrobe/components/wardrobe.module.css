@@ -370,6 +370,27 @@
   margin-top: auto;
 }
 /* Travel. */
+.choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tileButton[aria-pressed='true'] .photo {
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+}
+.tileButton[aria-pressed='true'] > span {
+  font-weight: var(--weight-medium);
+}
+.packed {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
 .trips {
   margin-top: var(--space-4);
 }

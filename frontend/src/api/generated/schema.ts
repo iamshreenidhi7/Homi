@@ -1481,7 +1481,7 @@ export interface components {
             /** @enum {string} */
             category: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string|null} */
-            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
+            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
             /** @enum {string} */
             colour: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE";
             /** Format: date-time */
@@ -1509,7 +1509,7 @@ export interface components {
             /** @enum {string} */
             category: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string|null} */
-            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
+            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
             /** @enum {string} */
             colour: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE";
             /** Format: date-time */
@@ -1598,7 +1598,7 @@ export interface components {
             /** @enum {string} */
             category: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string} */
-            clothingType?: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY";
+            clothingType?: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY";
             /** @enum {string} */
             colour: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE";
             name?: string | null;
@@ -1647,6 +1647,11 @@ export interface components {
             purposes: ("COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM")[];
             /** Format: date */
             startsOn: string;
+        };
+        DayOutfitRequest: {
+            clothingItemIds: string[];
+            /** Format: date */
+            date: string;
         };
         DayWeather: {
             /** @enum {string} */
@@ -1960,7 +1965,7 @@ export interface components {
         };
         OutfitAspect: {
             /** @enum {string} */
-            aspect: "OCCASION" | "WEATHER" | "FRESHNESS" | "REQUEST" | "COLOUR";
+            aspect: "OCCASION" | "WEATHER";
             /** Format: int32 */
             score: number;
         };
@@ -1968,7 +1973,7 @@ export interface components {
             /** @enum {string} */
             category: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string|null} */
-            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
+            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
             /** @enum {string} */
             fit: "RECOMMENDED" | "OPTIONAL" | "NOT_TODAY";
             idea: string | null;
@@ -2544,6 +2549,8 @@ export interface components {
             gaps: components["schemas"]["WardrobeGap"][];
             /** Format: uuid */
             id: string;
+            leftOut: components["schemas"]["ClothingItem"][];
+            packed: boolean;
             packedKeys: string[];
             /** Format: int32 */
             spaceUsed: number;
@@ -2552,6 +2559,7 @@ export interface components {
             tips: string[];
         };
         TripDay: {
+            chosen: boolean;
             /** Format: date */
             date: string;
             /** @enum {string} */
@@ -2567,6 +2575,7 @@ export interface components {
             endsOn: string;
             /** Format: uuid */
             id: string;
+            packed: boolean;
             /** Format: date */
             startsOn: string;
         };
@@ -2605,7 +2614,7 @@ export interface components {
             /** @enum {string} */
             category?: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
             /** @enum {string} */
-            clothingType?: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY";
+            clothingType?: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY";
             /** @enum {string} */
             colour?: "BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE";
             name?: string | null;
@@ -2684,6 +2693,9 @@ export interface components {
             /** @enum {string|null} */
             bag?: "DAYPACK" | "BACKPACK" | "SUITCASE" | null;
             dayOccasions?: ("COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM")[] | null;
+            dayOutfit?: components["schemas"]["DayOutfitRequest"] | null;
+            leftOutIds?: string[] | null;
+            packed?: boolean | null;
             packedKeys?: string[] | null;
         };
         UserRef: {
@@ -6044,7 +6056,7 @@ export interface operations {
         parameters: {
             query?: {
                 category?: ("TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY")[];
-                clothingType?: ("CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY")[];
+                clothingType?: ("CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY")[];
                 colour?: ("BLACK" | "WHITE" | "GREY" | "NAVY" | "BLUE" | "LIGHT_BLUE" | "GREEN" | "OLIVE" | "RED" | "MAROON" | "PINK" | "YELLOW" | "ORANGE" | "BROWN" | "BEIGE")[];
                 occasion?: ("COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM")[];
                 page?: number;
@@ -6113,7 +6125,7 @@ export interface operations {
         parameters: {
             query: {
                 category: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
-                clothingType?: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY";
+                clothingType?: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "HOODIE" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY";
             };
             header?: never;
             path?: never;

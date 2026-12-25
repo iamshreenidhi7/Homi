@@ -33,6 +33,7 @@ public final class Stylist {
     private static final int SHARED_PIECE_PENALTY = 12;
     private static final int SHARED_EXTRA_PENALTY = 3;
     private static final int GOOD_SCORE = 75;
+    private static final int REQUEST_WEIGHT = 15;
     private static final double WARMTH_TOLERANCE = 0.8;
     private static final Set<ClothingColour> PALE = Set.of(ClothingColour.WHITE, ClothingColour.BEIGE,
             ClothingColour.LIGHT_BLUE, ClothingColour.PINK, ClothingColour.YELLOW);
@@ -40,10 +41,9 @@ public final class Stylist {
     private Stylist() {
     }
 
-    /** What an outfit is judged on, most important first. */
+    /** What an outfit is graded on, most important first. */
     public enum Aspect {
-        OCCASION("Most fitting for the occasion"), WEATHER("Best for the weather"), FRESHNESS("Freshest pick"),
-        REQUEST("Closest to your request"), COLOUR("Best colour match");
+        OCCASION("Most fitting for the occasion"), WEATHER("Best for the weather");
 
         private final String title;
 
@@ -52,9 +52,14 @@ public final class Stylist {
         }
     }
 
-    /** One outfit with its scores (0–100 per aspect and overall) and the reasons for and against it. */
+    /**
+     * One outfit with its grades (0–100 per aspect and overall) and the reasons for and against it.
+     *
+     * @param preference what outfits are ranked by: the grade and the user's wishes; between equals, freshness
+     *                   and then colours decide
+     */
     public record Look(List<Garment> pieces, int score, Map<Aspect, Integer> aspects, List<String> pros,
-                       List<String> cons) {
+                       List<String> cons, double preference) {
 
         /** 2 when it is made for the occasion, 1 when it suits it, 0 when a piece is borrowed from another. */
         int occasionTier(Occasion occasion) {
@@ -77,7 +82,7 @@ public final class Stylist {
 
     /**
      * Up to {@link #OPTIONS_PER_PAGE} different outfits. Pieces worn in the last 3 days (US-62) are
-     * used only when there is nothing else, and then the cons say so.
+     * used only when there is nothing else.
      */
     public static Options options(Collection<Garment> wardrobe, StyleRequest request, Optional<DayWeather> weather,
                                   LocalDate day, int page) {
@@ -142,7 +147,7 @@ public final class Stylist {
                 .filter(base -> colourScore(base) > ColourCompatibility.CLASH)
                 .map(base -> bestVersion(base, extras, request, weather, day))
                 .sorted(Comparator.comparingInt((Look look) -> look.occasionTier(request.occasion()))
-                        .thenComparingInt(Look::score).reversed().thenComparing(Stylist::key))
+                        .thenComparingDouble(Look::preference).reversed().thenComparing(Stylist::key))
                 .limit(MAX_RANKED)
                 .toList();
     }
@@ -196,7 +201,7 @@ public final class Stylist {
         return versions.stream()
                 .map(pieces -> with(pieces, accessories))
                 .map(pieces -> judge(pieces, request, weather, day))
-                .max(Comparator.comparingInt(Look::score))
+                .max(Comparator.comparingDouble(Look::preference))
                 .orElseThrow();
     }
 
@@ -268,53 +273,39 @@ public final class Stylist {
         Map<Aspect, Integer> aspects = new EnumMap<>(Aspect.class);
         aspects.put(Aspect.OCCASION, judgeOccasion(pieces, request.occasion(), reasons));
         weather.ifPresent(value -> aspects.put(Aspect.WEATHER, judgeWeather(pieces, value, reasons)));
-        aspects.put(Aspect.FRESHNESS, judgeFreshness(pieces, day, reasons));
+        int weights = aspects.keySet().stream().mapToInt(Stylist::weight).sum();
+        int total = aspects.entrySet().stream().mapToInt(entry -> weight(entry.getKey()) * entry.getValue()).sum();
+        int score = Math.round((float) total / weights);
+        int preference = score;
         if (request.hasWishes()) {
-            aspects.put(Aspect.REQUEST, judgeRequest(pieces, request, reasons));
+            preference = Math.round((float) (total + REQUEST_WEIGHT * judgeRequest(pieces, request, reasons))
+                    / (weights + REQUEST_WEIGHT));
         }
-        aspects.put(Aspect.COLOUR, judgeColour(pieces, reasons));
         if (pieces.stream().anyMatch(Garment::needsReview)) {
             reasons.con("Some tags were guessed from the photo, so check them");
+        }
+        if (reasons.pros.isEmpty()) {
+            reasons.pro("Uses clothes you already own");
         }
         if (reasons.cons.isEmpty()) {
             reasons.con(tradeOff(pieces, weather));
         }
-        int weights = aspects.keySet().stream().mapToInt(Stylist::weight).sum();
-        int total = aspects.entrySet().stream().mapToInt(entry -> weight(entry.getKey()) * entry.getValue()).sum();
-        return new Look(pieces, Math.round((float) total / weights), Map.copyOf(aspects), reasons.pros(),
-                reasons.cons());
+        // Less than one point, so it only decides between outfits that are otherwise equal.
+        double tieBreak = (2 * freshness(pieces, day) + colours(pieces)) / 301.0;
+        return new Look(pieces, score, Map.copyOf(aspects), reasons.pros(), reasons.cons(), preference + tieBreak);
     }
 
     private static int weight(Aspect aspect) {
         return switch (aspect) {
             case OCCASION -> 40;
-            case WEATHER, FRESHNESS -> 20;
-            case REQUEST -> 15;
-            case COLOUR -> 10;
+            case WEATHER -> 20;
         };
     }
 
-    private static int judgeColour(List<Garment> pieces, Reasons reasons) {
-        List<Garment> base = body(pieces);
-        int score = colourScore(base);
+    /** 0–100 for how well the colours and patterns go together. */
+    private static int colours(List<Garment> pieces) {
         long patterned = pieces.stream().filter(Garment::isPatterned).count();
-        if (base.stream().allMatch(garment -> ColourCompatibility.isNeutral(garment.colour()))) {
-            reasons.pro("Neutral colours that go together easily");
-            score -= 5;
-        } else if (score >= ColourCompatibility.GOOD) {
-            reasons.pro("Colours that go well together");
-        } else if (score == ColourCompatibility.SAME_COLOUR) {
-            reasons.con("The same colour repeats, so it can look flat");
-        } else {
-            reasons.con("The colours work, but they are not a classic pairing");
-        }
-        if (patterned > 1) {
-            reasons.con("More than one pattern competes for attention");
-            score -= 25;
-        } else if (patterned == 1) {
-            reasons.pro("One pattern, balanced by plain pieces");
-        }
-        return clamp(score);
+        return clamp(colourScore(body(pieces)) - (patterned > 1 ? 25 : 0));
     }
 
     /** Layering on one scale: 0 is a light summer outfit, about 3 a warm outfit under a warm coat. */
@@ -385,29 +376,21 @@ public final class Stylist {
         if (borrowed.isPresent()) {
             reasons.con("Not your usual pick for this occasion: " + lower(borrowed.get().label()));
             specific -= 30;
-        } else if (specific >= GOOD_SCORE) {
-            reasons.pro("Every piece is meant for this occasion");
+        } else {
+            reasons.pro(specific >= GOOD_SCORE ? "Every piece is meant for this occasion" : "Suits this occasion");
         }
         return clamp((int) Math.round(specific));
     }
 
-    private static int judgeFreshness(List<Garment> pieces, LocalDate day, Reasons reasons) {
-        Optional<Garment> latest = pieces.stream().filter(garment -> garment.piece().lastWornOn().isPresent())
-                .max(Comparator.comparing(garment -> garment.piece().lastWornOn().orElseThrow()));
+    /** 0–100 for how long ago the pieces were last worn. */
+    private static int freshness(List<Garment> pieces, LocalDate day) {
+        Optional<LocalDate> latest = pieces.stream().flatMap(garment -> garment.piece().lastWornOn().stream())
+                .max(Comparator.naturalOrder());
         if (latest.isEmpty()) {
-            reasons.pro("You haven't worn any of it yet");
             return 100;
         }
-        long days = day.toEpochDay() - latest.get().piece().lastWornOn().orElseThrow().toEpochDay();
-        if (days < OutfitEngine.RECENTLY_WORN_DAYS) {
-            reasons.con("You wore your " + lower(latest.get().label()) + " in the last few days");
-            return 20;
-        }
-        if (days >= 7) {
-            reasons.pro("Nothing here was worn in the past week");
-            return 90;
-        }
-        return 60;
+        long days = day.toEpochDay() - latest.get().toEpochDay();
+        return days < OutfitEngine.RECENTLY_WORN_DAYS ? 20 : days >= 7 ? 90 : 60;
     }
 
     private static int judgeRequest(List<Garment> pieces, StyleRequest request,
@@ -481,7 +464,7 @@ public final class Stylist {
         while (picked.size() < count && !left.isEmpty()) {
             Look next = left.stream()
                     .max(Comparator.comparingInt((Look look) -> look.occasionTier(occasion))
-                            .thenComparingInt(look -> look.score() - overlap(look, picked)))
+                            .thenComparingDouble(look -> look.preference() - overlap(look, picked)))
                     .orElseThrow();
             left.remove(next);
             picked.add(next);
@@ -515,7 +498,7 @@ public final class Stylist {
                             - best.aspects().getOrDefault(entry.getKey(), 0)).thenComparing(Map.Entry::getKey))
                     .map(Map.Entry::getKey);
             strength.ifPresent(used::add);
-            options.add(new Option(strength.map(aspect -> aspect.title).orElse("A different take"), look));
+            options.add(new Option(strength.map(aspect -> aspect.title).orElse(i == 1 ? "A different take" : "One more to try"), look));
         }
         return List.copyOf(options);
     }

@@ -74,8 +74,6 @@ function toOption(items: ClothingItem[], index: number, occasion: Occasion, weat
     aspects: [
       { aspect: 'OCCASION', score: 100 },
       ...(weather ? [{ aspect: 'WEATHER' as const, score: isWet ? 45 : 90 }] : []),
-      { aspect: 'FRESHNESS', score: items.some((i) => i.lastWornOn) ? 60 : 100 },
-      { aspect: 'COLOUR', score: 92 - index * 8 },
     ],
     pros: [`Everything here suits ${OCCASION_LABELS[occasion].toLowerCase()}`, ...(weather && !isWet ? [`Comfortable at ${weather.feelsLikeC}°`] : [])],
     cons: isWet ? ["Rain is likely and nothing here is rain-ready"] : ['No statement piece, so it looks understated'],
@@ -125,14 +123,17 @@ function gapsFor(userId: string, occasion: Occasion, missing: ClothingCategory[]
   return [...missing.map((c) => gapFor(c, occasion)), ...(isWet && !hasRainwear ? [RAIN_GAP] : [])];
 }
 
+const itemsOf = (userId: string, ids: string[]) => db.clothes.filter((c) => c.userId === userId && ids.includes(c.id)).map(stripUser);
+
 function toTrip(t: TripRec): Trip {
-  const plans = t.occasions.map((occasion) => suggestionsFor(t.userId, occasion, null, 0));
+  const plans = t.occasions.map((occasion) => suggestionsFor(t.userId, occasion, null, 0, t.leftOut));
   const days: Trip['days'] = t.occasions.map((occasion, i) => {
     const date = addDays(t.startsOn, i);
     const weather = weatherFor(t.city, date);
     const options = plans[i].suggestions;
-    const pick = options.length ? options[i % options.length] : null;
-    return { date, occasion, weather, outfit: pick ? toOption(pick.items, 0, occasion, weather) : null };
+    const fixed = t.packed ? (t.packed[date] ?? []) : t.chosen?.[date];
+    const items = fixed ? itemsOf(t.userId, fixed) : options.length ? options[i % options.length].items : [];
+    return { date, occasion, weather, outfit: items.length ? toOption(items, 0, occasion, weather) : null, chosen: Boolean(t.chosen?.[date]) };
   });
   const clothes = new Map<string, Trip['clothes'][number]>();
   days.forEach((d, i) =>
@@ -160,6 +161,8 @@ function toTrip(t: TripRec): Trip {
       ...(isWet ? [{ key: 'UMBRELLA', label: 'Umbrella', quantity: 1, reason: 'Rain is likely' }] : []),
     ],
     packedKeys: t.packedKeys,
+    packed: Boolean(t.packed),
+    leftOut: itemsOf(t.userId, t.leftOut ?? []),
     spaceUsed: packed.reduce((sum, c) => sum + SPACE[c.item.category], 0),
     capacity: BAG_SPACE[t.bag],
     tips: ['Wear your bulkiest shoes and layer on the way.'],
@@ -167,7 +170,7 @@ function toTrip(t: TripRec): Trip {
   };
 }
 
-const toSummary = ({ id, city, startsOn, endsOn, bag }: TripRec): TripSummary => ({ id, city, startsOn, endsOn, bag });
+const toSummary = ({ id, city, startsOn, endsOn, bag, packed }: TripRec): TripSummary => ({ id, city, startsOn, endsOn, bag, packed: Boolean(packed) });
 
 /** Longer trips start and end with a casual travel day. */
 function spread(days: number, purposes: Occasion[]): Occasion[] {
@@ -265,9 +268,32 @@ export const smartWardrobeHandlers = [
     if (!t) return notFound();
     const b = await body<TripUpdate>(request);
     if (b.dayOccasions && b.dayOccasions.length !== t.occasions.length) return problem(400, 'VALIDATION_FAILED');
+    if (b.packed === false) t.packed = null;
+    if (t.packed && (b.bag || b.dayOccasions || b.dayOutfit || b.leftOutIds)) return problem(409, 'INVALID_STATE');
     if (b.bag) t.bag = b.bag;
-    if (b.dayOccasions) t.occasions = b.dayOccasions;
+    const chosen = { ...t.chosen };
+    if (b.dayOccasions) {
+      const before = t.occasions;
+      b.dayOccasions.forEach((o, i) => (o === before[i] ? undefined : delete chosen[addDays(t.startsOn, i)]));
+      t.occasions = b.dayOccasions;
+    }
+    if (b.leftOutIds) {
+      const leftOut = b.leftOutIds;
+      t.leftOut = leftOut;
+      Object.keys(chosen).forEach((date) => {
+        chosen[date] = chosen[date].filter((id) => !leftOut.includes(id));
+        if (!chosen[date].length) delete chosen[date];
+      });
+    }
+    if (b.dayOutfit) {
+      const { date, clothingItemIds } = b.dayOutfit;
+      if (clothingItemIds.length) chosen[date] = clothingItemIds;
+      else delete chosen[date];
+      t.leftOut = t.leftOut?.filter((id) => !clothingItemIds.includes(id));
+    }
+    t.chosen = chosen;
     if (b.packedKeys) t.packedKeys = b.packedKeys;
+    if (b.packed && !t.packed) t.packed = Object.fromEntries(toTrip(t).days.map((d) => [d.date, d.outfit?.items.map((i) => i.id) ?? []]));
     save();
     return HttpResponse.json(toTrip(t));
   })),

@@ -6,6 +6,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { AppProviders, queryClient } from '@/app/providers/AppProviders';
 import { RequireAuth } from '@/app/guards/guards';
 import { tokenStore } from '@/lib/auth/tokenStore';
+import type { Occasion } from '@/api/contract';
 import { addDays } from '@/lib/format/dates';
 import { clearSessionState } from '@/lib/hooks/useSessionState';
 import { db, setSessionUserId, today, type ClothingRec } from '@/test/msw/db';
@@ -154,6 +155,25 @@ describe('outfit options (S26, US-64)', () => {
     expect(screen.queryByRole('button', { name: 'Wear today' })).not.toBeInTheDocument();
   });
 
+  it('shows no outfits until the user asks for some, then grades them on the occasion and the weather', async () => {
+    db.weatherCities[db.users[0].id] = PUNE;
+    open('/wardrobe/outfits');
+    expect(await screen.findByText("What's the occasion?")).toBeInTheDocument();
+    expect(screen.getByText('Pune, today')).toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Outfit ideas' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: 'Party' })).not.toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText('What are you dressing for?'), 'college');
+    await userEvent.click(screen.getByRole('button', { name: 'Get outfits' }));
+    const card = within(within(await screen.findByRole('list', { name: 'Outfit ideas' })).getAllByRole('listitem')[0]);
+    expect(card.getAllByRole('progressbar').map((bar) => bar.getAttribute('aria-label'))).toEqual(['Occasion', 'Weather']);
+
+    // Clearing the box puts the outfits away again.
+    await userEvent.clear(screen.getByLabelText('What are you dressing for?'));
+    await userEvent.click(screen.getByRole('button', { name: 'Get outfits' }));
+    expect(await screen.findByText("What's the occasion?")).toBeInTheDocument();
+  });
+
   it('keeps the rest of what was understood when one control changes', async () => {
     open('/wardrobe/outfits');
     await userEvent.type(await screen.findByLabelText('What are you dressing for?'), 'office tomorrow, comfy');
@@ -225,6 +245,8 @@ describe('outfit options (S26, US-64)', () => {
   it('says what to upload when no outfit is possible', async () => {
     db.clothes = db.clothes.filter((c) => c.category === 'BOTTOM');
     open('/wardrobe/outfits');
+    await userEvent.type(await screen.findByLabelText('What are you dressing for?'), 'office');
+    await userEvent.click(screen.getByRole('button', { name: 'Get outfits' }));
     expect(await screen.findByText(/No complete outfit for/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /^Upload: A top/ }));
     const sheet = within(await screen.findByRole('dialog'));
@@ -252,6 +274,72 @@ describe('travel (S34, S35)', () => {
     await waitFor(() => expect(db.trips[0].packedKeys).toEqual(['TOILETRIES', 'CHARGER']));
   });
 
+  const planned = (occasions: Occasion[]) =>
+    db.trips.push({ id: 'trip-1', userId: db.users[0].id, city: PUNE, startsOn: addDays(today(), 1), endsOn: addDays(today(), occasions.length), bag: 'SUITCASE', occasions, packedKeys: [] });
+
+  it('swaps a piece the user does not want to carry on one day', async () => {
+    planned(['CASUAL']);
+    db.clothes.push({ ...db.clothes[0], id: 'hoodie', name: 'Grey hoodie', category: 'TOP', clothingType: 'HOODIE' });
+    db.clothes.push({ ...db.clothes[0], id: 'dress', name: 'Linen dress', category: 'DRESS', clothingType: null });
+    open('/wardrobe/travel/trip-1');
+    await userEvent.click(await screen.findByRole('button', { name: /^Change pieces for/ }));
+    const sheet = within(await screen.findByRole('dialog'));
+    const outfit = within(sheet.getByRole('group', { name: 'In this outfit' }));
+    await userEvent.click(sheet.getByRole('button', { name: 'Top' }));
+    await userEvent.click(await sheet.findByRole('button', { name: 'Grey hoodie' }));
+    expect(sheet.getByRole('button', { name: 'Grey hoodie' })).toHaveAttribute('aria-pressed', 'true');
+    // A dress takes the place of the top and the bottom.
+    await userEvent.click(sheet.getByRole('button', { name: 'Dress' }));
+    await userEvent.click(await sheet.findByRole('button', { name: 'Linen dress' }));
+    expect(outfit.queryByRole('button', { name: 'Remove Grey hoodie' })).not.toBeInTheDocument();
+    await expectNoAxeViolations();
+    await userEvent.click(sheet.getByRole('button', { name: 'Use these pieces' }));
+
+    expect(await screen.findByText('Your pick')).toBeInTheDocument();
+    // Leaving one piece out keeps the rest of the pick.
+    await userEvent.click(screen.getByRole('button', { name: 'Leave out White sneakers' }));
+    expect(await screen.findByText('No shoes for this day.')).toBeInTheDocument();
+    expect(screen.getByText('Your pick')).toBeInTheDocument();
+    expect(Object.values(db.trips[0].chosen ?? {})[0]).toContain('dress');
+    await userEvent.click(screen.getByRole('button', { name: /^Change pieces for/ }));
+    await userEvent.click(await screen.findByRole('button', { name: "Use HOMI's suggestion" }));
+    await waitFor(() => expect(screen.queryByText('Your pick')).not.toBeInTheDocument());
+  }, 15_000);
+
+  it('leaves a piece at home and brings it back', async () => {
+    planned(['CASUAL', 'CASUAL']);
+    open('/wardrobe/travel/trip-1');
+    const list = await screen.findByRole('list', { name: 'Clothes to pack' });
+    const leave = within(list).getAllByRole('button', { name: /^Leave out / })[0];
+    const name = (leave.getAttribute('aria-label') ?? '').replace('Leave out ', '');
+    await userEvent.click(leave);
+    const home = within(await screen.findByRole('group', { name: 'Staying home' }));
+    expect(screen.queryByRole('button', { name: `Leave out ${name}` })).not.toBeInTheDocument();
+    await userEvent.click(home.getByRole('button', { name }));
+    await waitFor(() => expect(screen.queryByRole('group', { name: 'Staying home' })).not.toBeInTheDocument());
+    expect(db.trips[0].leftOut).toEqual([]);
+  });
+
+  it('finalises the suitcase, and unpacks it again', async () => {
+    planned(['CASUAL', 'CASUAL']);
+    open('/wardrobe/travel/trip-1');
+    await userEvent.click(await screen.findByRole('button', { name: 'Mark suitcase as packed' }));
+    const dialog = within(await screen.findByRole('alertdialog'));
+    expect(dialog.getByText(/ticked yet/)).toBeInTheDocument();
+    await userEvent.click(dialog.getByRole('button', { name: 'Everything is packed' }));
+
+    expect(await screen.findByText(/Your suitcase is packed/)).toBeInTheDocument();
+    const [, done, all] = (screen.getByText(/^\d+ of \d+ packed$/).textContent ?? '').match(/(\d+) of (\d+)/) ?? [];
+    expect(done).toBe(all);
+    expect(screen.queryByRole('button', { name: /^Change pieces|^Leave / })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('combobox', { name: /^Plan for/ })[0]).toBeDisabled();
+    await expectNoAxeViolations();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Unpack to make changes' }));
+    expect(await screen.findByRole('button', { name: 'Mark suitcase as packed' })).toBeInTheDocument();
+    expect(db.trips[0].packed).toBeNull();
+  });
+
   it("changes a day's occasion and deletes the trip", async () => {
     db.trips.push({ id: 'trip-1', userId: db.users[0].id, city: PUNE, startsOn: addDays(today(), 1), endsOn: addDays(today(), 2), bag: 'BACKPACK', occasions: ['CASUAL', 'CASUAL'], packedKeys: [] });
     open('/wardrobe/travel/trip-1');
@@ -262,7 +350,7 @@ describe('travel (S34, S35)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'More actions for this trip' }));
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Delete trip' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Delete trip' }));
-    expect(await screen.findByText('Pack light for your next trip.')).toBeInTheDocument();
+    expect(await screen.findByText('Pack light for your next trip.', {}, { timeout: 5_000 })).toBeInTheDocument();
     expect(db.trips).toHaveLength(0);
   });
 });

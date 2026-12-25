@@ -195,6 +195,10 @@ export interface TripRec {
   bag: BagSize;
   occasions: Occasion[];
   packedKeys: string[];
+  /** Item IDs by date: what the user picked, and what is in a packed suitcase. */
+  chosen?: Record<string, string[]>;
+  packed?: Record<string, string[]> | null;
+  leftOut?: string[];
 }
 export interface OutfitRec {
   id: string;

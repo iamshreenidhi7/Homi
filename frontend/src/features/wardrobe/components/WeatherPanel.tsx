@@ -39,7 +39,7 @@ export function WeatherPanel({ city, weather, date }: { city: City | null; weath
                 </dl>
               </>
             ) : (
-              <span className="t-small t-secondary">The forecast isn't available right now, so these ideas don't consider it.</span>
+              <span className="t-small t-secondary">The forecast isn't available right now, so outfits can't consider it.</span>
             )}
           </>
         ) : (

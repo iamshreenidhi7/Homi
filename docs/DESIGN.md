@@ -1045,13 +1045,13 @@ Rules: the briefing and Kitchen are hidden when they have nothing to show; the o
 
 **S25 Clothing (sheet):** adding asks for photos (up to 12 of one kind), the category and, for tops, outerwear and accessories, the kind (accessories are split into Jewellery and Other accessories), then lists what HOMI saw with an edit button each. Editing shows the photo, category and kind chips, colour swatches, occasions, seasons, warmth, "Good in the rain" and name (ADR 0032).
 
-**S26 Outfit options:** a request box ("What are you dressing for?"), then a weather panel for the city and day (feels like, condition, low and high, chance of rain, wind), then controls that show what HOMI understood: occasion, wishes, day and colour. A note says when the occasion had to be guessed. Up to 3 cards with photos, a bar per attribute, pros and cons, "Layers you can add" and "Accessories you can add" (owned pieces as chips, ideas for the rest), "Wear today" (today only) and "Save"; "Show other options" below. "Worth adding to your wardrobe" lists missing pieces with an Upload button (FR-WARD-07).
+**S26 Outfit options:** a request box ("What are you dressing for?"), then only the weather panel and a prompt until the user searches. After that, the weather panel for the city and day (feels like, condition, low and high, chance of rain, wind), then controls that show what HOMI understood: occasion, wishes, day and colour. A note says when the occasion had to be guessed. Up to 3 cards with photos, a bar each for occasion and weather, pros and cons, "Layers you can add" and "Accessories you can add" (owned pieces as chips, ideas for the rest), "Wear today" (today only) and "Save"; "Show other options" below. "Worth adding to your wardrobe" lists missing pieces with an Upload button (FR-WARD-07).
 
 **S27 Saved outfits:** list of outfit cards with last-worn date; overflow menu to remove.
 
 **S34 Travel:** trip cards; "Plan a trip" sheet with city, dates, bag and what the user will do there.
 
-**S35 Trip:** day cards (forecast, occasion, outfit, pros and cons) and the bag (size, space bar, tips, tick list of clothes and essentials); side by side on desktop, stacked on phones.
+**S35 Trip:** day cards (forecast, occasion, outfit, pros and cons) and the bag (size, space bar, tips, tick list of clothes and essentials); side by side on desktop, stacked on phones. "Change pieces" on a day opens a sheet to swap, add or take off single pieces; such a day shows "Your pick". "Leave out" on a piece plans the trip without it, and "Staying home" brings it back. "Mark suitcase as packed" asks first when something isn't ticked, then keeps the outfits as they are and hides the controls that change them until "Unpack to make changes".
 
 ### 15.7 S28 Smart Home (simulated)
 

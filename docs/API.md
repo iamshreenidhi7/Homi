@@ -552,7 +552,7 @@ Endpoints that can trigger intelligence rules (Section 9.3) return an `ActionRes
 
 **`OutfitOptionsResponse`** (R/O, ADR 0032): `understood` (`{ occasion, occasionGuessed, date, priorities, colour }`; `occasionGuessed` when the text named no known occasion), `city` and `weather` (or null), `options` (0–3 `OutfitOption`), `missingCategories`, `gaps` (`{ category, title, reason }`: what to add to the wardrobe), `warnings`.
 
-**`OutfitOption`** (R/O): `title`, `items`, `score` (0–100), `aspects` (`{ aspect, score }`, most important first: `OCCASION`, `WEATHER`, `FRESHNESS`, `REQUEST`, `COLOUR`), `pros`, `cons` (at least 1), `extras` (`OutfitExtra`; empty for trips).
+**`OutfitOption`** (R/O): `title`, `items`, `score` (0–100), `aspects` (`{ aspect, score }`, `OCCASION` and, when there is a forecast, `WEATHER`; `score` is made of these alone), `pros`, `cons` (at least 1), `extras` (`OutfitExtra`; empty for trips).
 
 **`OutfitExtra`** (R/O): a layer or accessory that can be added: `category`, `clothingType` (or null), `fit` (`RECOMMENDED`, `OPTIONAL`, `NOT_TODAY`), `reason`, `items` (up to 4 owned pieces), `idea` (what to look for, only when `items` is empty).
 
@@ -724,7 +724,7 @@ All wardrobe endpoints are **SELF**: users only ever see and change their own it
 | GET | `/wardrobe/trips` | SELF | Trips (S34) | — | `200 TripSummary[]` | — |
 | POST | `/wardrobe/trips` | SELF | Plan a trip | `city`, `startsOn`, `endsOn` (≤ 21 days), `bag` (`DAYPACK`, `BACKPACK`, `SUITCASE`), `purposes` (1–6 occasions) | `201 Trip` | — |
 | GET | `/wardrobe/trips/{id}` | SELF | Day plan and packing list (S35) | — | `200 Trip` | Worked out again on every read |
-| PATCH | `/wardrobe/trips/{id}` | SELF | Change bag, occasions or ticks | `bag`, `dayOccasions` (one per day), `packedKeys` (replaces all) | `200 Trip` | — |
+| PATCH | `/wardrobe/trips/{id}` | SELF | Change bag, occasions, pieces or ticks; pack | `bag`, `dayOccasions` (one per day), `packedKeys` and `leftOutIds` (each replaces all), `dayOutfit` (`date`, `clothingItemIds`; empty = HOMI's suggestion), `packed` | `200 Trip` | `409 INVALID_STATE` when the suitcase is packed and more than `packedKeys` changes without `packed: false` |
 | DELETE | `/wardrobe/trips/{id}` | SELF | Delete a trip | — | `204` | — |
 
 ### 8.10 Smart Home (simulated; PRD D1)

@@ -1,4 +1,4 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   ActionResult,
   City,
@@ -122,12 +122,16 @@ export function useUnsaveOutfit() {
   return useMutation({ mutationFn: (id: string) => api.delete<void>(`/outfits/saved/${id}`), onSuccess: invalidate });
 }
 
+/** Whether the user has asked for outfits, by typing or by picking an occasion. */
+export const isOutfitSearch = (request: OutfitOptionsRequest) => Boolean(request.text || request.occasion);
+
 /** Several outfits with pros and cons for a typed or picked request. A POST that only reads. */
 export function useOutfitOptions(request: OutfitOptionsRequest) {
   return useQuery({
     queryKey: outfitKeys.options(request),
     queryFn: () => api.post<OutfitOptionsResponse>('/outfits/options', request),
-    placeholderData: keepPreviousData,
+    // The answer from before the first search is for no request in particular, so it must not show as its result.
+    placeholderData: (previous, query) => (query && isOutfitSearch(query.queryKey[2]) === isOutfitSearch(request) ? previous : undefined),
   });
 }
 
@@ -170,7 +174,7 @@ export function useCreateTrip() {
   });
 }
 
-/** Changing the bag or a day's occasion plans the trip again. */
+/** Changes to the bag, a day or what stays home plan the trip again; packing keeps it as it is. */
 export function useUpdateTrip(id: string) {
   const qc = useQueryClient();
   return useMutation({

@@ -94,8 +94,7 @@ class StylistTest {
         assertThat(result.options()).allSatisfy(option -> {
             assertThat(option.look().pros()).isNotEmpty();
             assertThat(option.look().cons()).isNotEmpty();
-            assertThat(option.look().aspects()).containsKeys(Aspect.WEATHER, Aspect.COLOUR, Aspect.OCCASION,
-                    Aspect.FRESHNESS);
+            assertThat(option.look().aspects()).containsOnlyKeys(Aspect.OCCASION, Aspect.WEATHER);
             assertThat(option.look().score()).isBetween(0, 100);
         });
         Set<Set<ClothingColour>> bodies = new HashSet<>();
@@ -127,7 +126,6 @@ class StylistTest {
         assertThat(first.pieces()).contains(woolDress);
         assertThat(first.pros().get(0)).isEqualTo("Every piece is meant for this occasion");
         assertThat(second.aspects().get(Aspect.WEATHER)).isGreaterThan(first.aspects().get(Aspect.WEATHER));
-        assertThat(second.aspects().get(Aspect.FRESHNESS)).isGreaterThan(first.aspects().get(Aspect.FRESHNESS));
     }
 
     @Test
@@ -149,7 +147,8 @@ class StylistTest {
 
         assertThat(look.pieces()).contains(sweater);
         assertThat(look.pros()).contains("Includes the red you asked for");
-        assertThat(look.aspects()).containsEntry(Aspect.REQUEST, 100).doesNotContainKey(Aspect.WEATHER);
+        assertThat(look.aspects()).containsOnlyKeys(Aspect.OCCASION);
+        assertThat(look.score()).isEqualTo(look.aspects().get(Aspect.OCCASION));
     }
 
     @Test
@@ -184,7 +183,6 @@ class StylistTest {
 
         Options scarce = Stylist.options(List.of(wornTee, jeans, sneakers), request(), Optional.empty(), TODAY, 0);
         assertThat(scarce.options()).hasSize(1);
-        assertThat(scarce.options().get(0).look().cons()).contains("You wore your white tee in the last few days");
 
         Garment polo = garment("Olive polo", ClothingCategory.TOP, ClothingColour.OLIVE, Warmth.LIGHT, CASUAL);
         Options rested = Stylist.options(List.of(wornTee, polo, jeans, sneakers), request(), Optional.empty(), TODAY, 0);
@@ -226,11 +224,18 @@ class StylistTest {
     }
 
     @Test
-    void warnsAboutCompetingPatterns() {
-        Stylist.Look look = Stylist.judge(List.of(patterned(tee), patterned(jeans), sneakers), request(),
-                Optional.empty(), TODAY);
+    void gradesOnlyTheOccasionAndTheWeather() {
+        Optional<DayWeather> mild = Optional.of(weather(TODAY, 24, 0));
+        Stylist.Look plain = Stylist.judge(List.of(tee, jeans, sneakers), request(), mild, TODAY);
+        Stylist.Look busy = Stylist.judge(List.of(patterned(worn(tee, TODAY.minusDays(1))), patterned(jeans), sneakers),
+                request(), mild, TODAY);
 
-        assertThat(look.cons()).contains("More than one pattern competes for attention");
+        assertThat(busy.score()).isEqualTo(plain.score());
+        assertThat(busy.pros()).isEqualTo(plain.pros());
+        assertThat(busy.cons()).isEqualTo(plain.cons());
+        assertThat(plain.preference()).isGreaterThan(busy.preference());
+        assertThat(plain.score()).isEqualTo(Math.round((40f * plain.aspects().get(Aspect.OCCASION)
+                + 20f * plain.aspects().get(Aspect.WEATHER)) / 60));
     }
 
     @Test

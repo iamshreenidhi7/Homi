@@ -1,6 +1,7 @@
 package com.homi.wardrobe.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
@@ -31,6 +32,7 @@ import java.awt.image.BufferedImage;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.Optional;
 import java.util.TreeMap;
 import org.junit.jupiter.api.BeforeEach;
@@ -258,6 +260,63 @@ class SmartWardrobeIntegrationTest extends IntegrationTest {
         mvc.perform(get("/api/v1/wardrobe/trips").with(owner.auth())).andExpect(jsonPath("$", hasSize(1)));
         mvc.perform(delete(path).with(owner.auth())).andExpect(status().isNoContent());
         mvc.perform(get(path).with(owner.auth())).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void theUserPicksWhatToCarryAndPacksTheSuitcase() throws Exception {
+        String hoodie = upload("TOP", "HOODIE", photo(new Color(0x101012))).get("id").asText();
+        String tee = upload("TOP", "CASUAL_TEE", photo(new Color(0xF0F0F0), new Color(0x90A4AE))).get("id").asText();
+        String jeans = upload("BOTTOM", photo(new Color(0x101012))).get("id").asText();
+        String shoes = upload("FOOTWEAR", photo(new Color(0x101012))).get("id").asText();
+        String path = "/api/v1/wardrobe/trips/" + api.read(mvc.perform(api.asJson(post("/api/v1/wardrobe/trips"), owner,
+                        Map.of("city", PUNE, "startsOn", "2026-12-12", "endsOn", "2026-12-13", "bag", "SUITCASE",
+                                "purposes", List.of("CASUAL"))))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.packed").value(false))
+                .andReturn().getResponse()).get("id").asText();
+
+        // Pick one day's pieces; nothing else changes about it.
+        change(path, Map.of("dayOutfit", Map.of("date", "2026-12-13", "clothingItemIds", List.of(shoes, hoodie, jeans))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.days[0].chosen").value(false))
+                .andExpect(jsonPath("$.days[1].chosen").value(true))
+                .andExpect(jsonPath("$.days[1].outfit.items[*].id", contains(hoodie, jeans, shoes)));
+        for (Map<String, Object> wrong : List.<Map<String, Object>>of(
+                Map.of("date", "2026-12-13", "clothingItemIds", List.of(hoodie, tee)),
+                Map.of("date", "2026-12-14", "clothingItemIds", List.of(hoodie)),
+                Map.of("date", "2026-12-13", "clothingItemIds", List.of(UUID.randomUUID())))) {
+            change(path, Map.of("dayOutfit", wrong)).andExpect(status().isBadRequest());
+        }
+
+        // Leaving the hoodie at home keeps the rest of the pick; without any pieces HOMI suggests again.
+        change(path, Map.of("leftOutIds", List.of(hoodie))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.leftOut[*].id", contains(hoodie)))
+                .andExpect(jsonPath("$.days[1].chosen").value(true))
+                .andExpect(jsonPath("$.days[1].outfit.items[*].id", contains(jeans, shoes)))
+                .andExpect(jsonPath("$.clothes[*].key", not(hasItem(hoodie))));
+        change(path, Map.of("dayOutfit", Map.of("date", "2026-12-13", "clothingItemIds", List.of())))
+                .andExpect(jsonPath("$.days[1].chosen").value(false))
+                .andExpect(jsonPath("$.days[1].outfit.items[*].id", contains(tee, jeans, shoes)));
+
+        change(path, Map.of("packed", true, "packedKeys", List.of(tee, "CHARGER"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$.packed").value(true)).andExpect(jsonPath("$.packedKeys", hasSize(2)));
+        mvc.perform(get("/api/v1/wardrobe/trips").with(owner.auth())).andExpect(jsonPath("$[0].packed").value(true));
+        change(path, Map.of("leftOutIds", List.of())).andExpect(status().isConflict());
+        change(path, Map.of("bag", "DAYPACK")).andExpect(status().isConflict());
+        // Ticking still works, and a deleted piece leaves the bag without anything taking its place.
+        change(path, Map.of("packedKeys", List.of("CHARGER"))).andExpect(status().isOk());
+        mvc.perform(delete("/api/v1/wardrobe/items/" + tee).with(owner.auth())).andExpect(status().isNoContent());
+        mvc.perform(get(path).with(owner.auth()))
+                .andExpect(jsonPath("$.days[*].outfit.items[*].id", not(hasItem(hoodie))))
+                .andExpect(jsonPath("$.days[0].outfit.items", hasSize(2)));
+
+        change(path, Map.of("packed", false, "leftOutIds", List.of())).andExpect(status().isOk())
+                .andExpect(jsonPath("$.packed").value(false)).andExpect(jsonPath("$.leftOut", hasSize(0)))
+                .andExpect(jsonPath("$.days[0].outfit.items[*].id", hasItem(hoodie)));
+    }
+
+    private org.springframework.test.web.servlet.ResultActions change(String path, Map<String, Object> body)
+            throws Exception {
+        return mvc.perform(api.asJson(patch(path), owner, body));
     }
 
     @Test

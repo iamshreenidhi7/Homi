@@ -5,7 +5,7 @@ import { Screen } from './base';
 export class OutfitsPage extends Screen {
   async open(): Promise<this> {
     await this.page.goto('/wardrobe/outfits');
-    await expect(this.page.getByRole('radiogroup', { name: 'Occasion' })).toBeVisible();
+    await expect(this.page.getByRole('heading', { name: "What's the occasion?" })).toBeVisible();
     return this;
   }
 

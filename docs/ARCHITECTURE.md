@@ -794,7 +794,7 @@ Every external service is accessed through an **interface (port) in the owning m
 |---|---|---|---|
 | **FCM** | Send to each of the user's device tokens after commit | 5 s timeout; no retry in the request path; failures logged | In-app notification is still saved (INT-01). Invalid tokens are deleted |
 | **Cloudinary** | Upload with resizing, delete on item deletion | 15 s timeout for upload; 1 retry on network error | Item saved without photo; user sees the DESIGN §10.3 message (INT-02) |
-| **Weather** (optional) | Daily forecast for the user's or the trip's city; cached in memory per city for 30 minutes | 3 s timeout; no retry | Outfits without weather, with a notice (INT-03) |
+| **Weather** (optional) | Daily forecast for the user's or the trip's city; cached in memory per city for 30 minutes | 3 s timeout; one retry, except after a 4xx | Outfits without weather, with a notice (INT-03) |
 | **Clothing recognition** (optional) | One photo per added garment | Timeout; no retry | Tags from the photo's pixels, marked for review |
 | **Email** (optional) | Password reset email | 10 s timeout; 1 retry | Generic "try again later" message; reset token is invalidated |
 
