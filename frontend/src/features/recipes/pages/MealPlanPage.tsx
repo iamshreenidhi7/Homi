@@ -57,7 +57,7 @@ export function MealPlanPage() {
   };
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <KitchenHeader documentTitle="Meal plan" />
       {meals.isPending ? (
         <LoadingState>

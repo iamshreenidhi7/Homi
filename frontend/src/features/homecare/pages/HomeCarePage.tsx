@@ -203,7 +203,7 @@ export function HomeCarePage() {
   };
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader
         title="HomeCare"
         actions={

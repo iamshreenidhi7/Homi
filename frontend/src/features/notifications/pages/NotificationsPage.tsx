@@ -55,7 +55,7 @@ export function NotificationsPage() {
   };
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader
         title="Notifications"
         actions={

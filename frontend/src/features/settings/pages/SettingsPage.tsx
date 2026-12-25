@@ -39,7 +39,7 @@ export function SettingsPage() {
   const isOwner = me.role === 'OWNER';
   const [confirmLogout, setConfirmLogout] = useState(false);
   return (
-    <div className={page.reading}>
+    <div className={page.container}>
       <PageHeader title="Settings" />
       <div className={styles.sections}>
         <ProfileSection />

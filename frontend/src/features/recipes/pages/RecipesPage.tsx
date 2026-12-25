@@ -88,7 +88,7 @@ export function RecipesPage() {
   const count = recipes.data?.totalItems ?? 0;
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <KitchenHeader
         documentTitle="What's Cooking?"
         menuItems={[{ label: 'Find a new recipe', icon: ChefHat, onSelect: () => navigate('/kitchen/recipes/find') }, { label: 'Add recipe', icon: Plus, onSelect: () => navigate('/kitchen/recipes/new') }]}

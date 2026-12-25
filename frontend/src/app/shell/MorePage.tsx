@@ -13,7 +13,7 @@ export function MorePage() {
   const [busy, setBusy] = useState(false);
   const items = [...SIDEBAR_MORE, { to: '/notifications', label: 'Notifications', icon: Bell }, ...SIDEBAR_BOTTOM];
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader title="More" />
       <ListContainer label="More">
         {items.map((item) => {

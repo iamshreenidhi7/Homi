@@ -17,7 +17,7 @@ export function SavedOutfitsPage() {
   const saved = useSavedOutfits();
   const unsave = useUnsaveOutfit();
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <WardrobeHeader documentTitle="Saved outfits" />
       {saved.isPending ? (
         <LoadingState>

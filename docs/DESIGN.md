@@ -196,7 +196,7 @@ Base size is 16 px. Line heights are set on a 4 px grid.
 
 | Token | Size / line height | Weight | Font | Use |
 |---|---|---|---|---|
-| `type.display` | 32 / 40 | 600 | Display | Landing hero, dashboard greeting on desktop |
+| `type.display` | 32 / 40 | 600 | Display | Landing hero |
 | `type.h1` | 26 / 32 | 600 | Display | Page title |
 | `type.h2` | 20 / 28 | 600 | UI | Section headings within a page ("Overdue", "Expiring soon") |
 | `type.h3` | 17 / 24 | 600 | UI | Card titles, sheet titles, recipe names on cards |
@@ -248,10 +248,9 @@ Rules:
 
 Content width rules:
 
-- **Lists and forms** (My Day, Pantry, Shopping List, Settings): max width 720 px.
-- **Grids** (recipes, wardrobe, devices): max width 1120 px.
-- **Reading content** (recipe steps): max width 680 px.
-- Content is left-aligned within its container on desktop, not centred in the viewport, so the sidebar and content read as one unit.
+- **Every page** uses the same container: max width 1120 px, so titles and content share the same left and right edges across the app.
+- **Reading content** (recipe steps): max width 680 px, left-aligned inside that container.
+- Room for the scrollbar is always reserved, so short and long pages line up.
 
 ### 5.3 Shape
 
@@ -564,6 +563,7 @@ Rules:
 
 - Mobile: 56 px tall. Back button (on sub-pages) · page title (`type.h1`, left-aligned) · up to 2 icon buttons on the right (e.g. search, notifications).
 - Desktop: title row with optional subtitle, primary action button on the right, then a filter row if the page has one.
+- The title sits at the same height on every page, with or without a subtitle.
 - Becomes sticky with `elevation.1` once content scrolls beneath it.
 
 ### 7.23 Skeletons, spinners and progress
@@ -953,7 +953,7 @@ Layouts are described from top to bottom on mobile; desktop differences are note
 
 Mobile, top to bottom:
 
-1. Header: greeting in display font ("Good evening, Sanjith"), date below; notifications bell on the right.
+1. Page header (Section 7.22): greeting as the title ("Good evening, Sanjith"), date below; notifications bell on the right.
 2. **What's Next** card (Section 7.16), always first.
 3. **Morning briefing** card (Section 7.17) when available that day.
 4. **Today** summary card: progress text "3 of 7 done" and the next 3 upcoming tasks or chores, "Open My Day" ghost link.

@@ -61,7 +61,7 @@ export function FindRecipePage() {
   };
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <PageHeader title="Find a recipe" back="/kitchen/meals" />
 
       <form

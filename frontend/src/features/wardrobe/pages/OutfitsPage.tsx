@@ -66,7 +66,7 @@ export function OutfitsPage() {
     );
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <WardrobeHeader documentTitle="Outfits" />
       <form
         className={styles.ask}

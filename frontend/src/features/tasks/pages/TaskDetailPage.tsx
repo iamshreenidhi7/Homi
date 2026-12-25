@@ -40,7 +40,7 @@ export function TaskDetailPage() {
   const query = useTask(id);
   if (query.isPending) {
     return (
-      <div className={page.reading}>
+      <div className={page.container}>
         <PageHeader title="Task" back="/day" />
         <LoadingState>
           <SkeletonRows count={4} />
@@ -51,7 +51,7 @@ export function TaskDetailPage() {
   if (query.error || !query.data) {
     const notFound = isApiError(query.error) && (query.error.status === 404 || query.error.status === 403);
     return (
-      <div className={page.reading}>
+      <div className={page.container}>
         <PageHeader title="Task" back="/day" />
         <ErrorState
           kind={notFound ? 'notFound' : 'error'}
@@ -88,7 +88,7 @@ function TaskDetail({ task }: { task: Task }) {
   const previousStep = (step: TaskStep) => task.steps.filter((s) => s.order < step.order && s.status === 'PENDING').at(-1);
 
   return (
-    <div className={page.reading}>
+    <div className={page.container}>
       <PageHeader title={task.title} documentTitle={task.title} back="/day" />
       <div className={page.stack}>
         <div className={styles.detailMeta}>

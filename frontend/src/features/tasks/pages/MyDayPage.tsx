@@ -109,7 +109,7 @@ export function MyDayPage() {
   const dayLabel = date === today ? 'Today' : formatRelativeDate(date, today);
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader
         title="My Day"
         subtitle={formatFullDate(date)}

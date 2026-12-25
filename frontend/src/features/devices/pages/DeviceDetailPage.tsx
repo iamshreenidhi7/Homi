@@ -60,7 +60,7 @@ export function DeviceDetailPage() {
 
   if (isPending)
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Device" back="/devices" />
         <LoadingState>
           <SkeletonRows count={5} />
@@ -69,14 +69,14 @@ export function DeviceDetailPage() {
     );
   if (error)
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Device" back="/devices" />
         <ErrorState title="Couldn't load this device" reason={errorMessage(error)} onRetry={() => void refetch()} />
       </div>
     );
   if (!device)
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Device" back="/devices" />
         <ErrorState
           kind="notFound"
@@ -94,7 +94,7 @@ export function DeviceDetailPage() {
   const rooms = Array.from(new Set((data ?? []).map((d) => d.room)));
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader
         title={device.name}
         subtitle={`${device.room} · ${DEVICE_TYPE_LABELS[device.type]}`}

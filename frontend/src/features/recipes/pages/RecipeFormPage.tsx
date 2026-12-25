@@ -104,7 +104,7 @@ export function RecipeFormPage() {
   const existing = useRecipe(id ?? '', undefined);
   if (id && existing.isPending) {
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Edit recipe" back />
         <LoadingState>
           <SkeletonRows count={6} leading={false} />
@@ -114,7 +114,7 @@ export function RecipeFormPage() {
   }
   if (id && (existing.error || !existing.data)) {
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Edit recipe" back />
         <ErrorState title="Couldn't load this recipe" reason={errorMessage(existing.error)} onRetry={() => void existing.refetch()} />
       </div>
@@ -122,7 +122,7 @@ export function RecipeFormPage() {
   }
   if (id && existing.data && !existing.data.canEdit) {
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Edit recipe" back />
         <ErrorState kind="forbidden" title="You don't have permission to do this." />
       </div>
@@ -211,7 +211,7 @@ function RecipeForm({ recipe }: { recipe?: Recipe }) {
   const mealTypes = watch('mealTypes');
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader title={recipe ? 'Edit recipe' : 'New recipe'} back="/kitchen/recipes" />
       <form onSubmit={onSubmit} noValidate className={styles.form}>
         <FormErrorSummary count={formState.isSubmitted ? errorCount : 0} />

@@ -18,12 +18,10 @@ export interface PageHeaderProps {
   primaryAction?: ReactNode;
   /** Filter row, tabs or date strip below the title. */
   children?: ReactNode;
-  /** Render the title in the display style (dashboard greeting). */
-  display?: boolean;
 }
 
 /** Sticky page header with H1, actions and an optional row below (DESIGN §7.22). One H1 per page. */
-export function PageHeader({ title, documentTitle, subtitle, back, actions, primaryAction, children, display }: PageHeaderProps) {
+export function PageHeader({ title, documentTitle, subtitle, back, actions, primaryAction, children }: PageHeaderProps) {
   const navigate = useNavigate();
   const scrolled = useScrolled();
 
@@ -46,7 +44,7 @@ export function PageHeader({ title, documentTitle, subtitle, back, actions, prim
           />
         ) : null}
         <div className={styles.titles}>
-          <h1 className={`${display ? 't-display' : 't-h1'} ${styles.title}`}>{title}</h1>
+          <h1 className={`t-h1 ${styles.title}`}>{title}</h1>
           {subtitle ? <p className={styles.subtitle}>{subtitle}</p> : null}
         </div>
         {actions || primaryAction ? (

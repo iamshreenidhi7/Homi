@@ -29,7 +29,7 @@ export function TripsPage() {
   const trips = useTrips();
   const [open, setOpen] = useState(false);
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <WardrobeHeader
         documentTitle="Travel"
         primaryAction={

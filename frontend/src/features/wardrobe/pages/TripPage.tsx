@@ -34,7 +34,7 @@ export function TripPage() {
   const tick = (itemKey: string, packed: boolean) => pack.mutate({ itemKey, packed }, { onError });
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <PageHeader
         title={trip ? `Trip to ${trip.city.name}` : 'Trip'}
         subtitle={trip ? `${formatShortDate(trip.startsOn)} to ${formatShortDate(trip.endsOn)}` : undefined}

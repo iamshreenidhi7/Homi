@@ -39,7 +39,7 @@ export function RecipeDetailPage() {
 
   if (query.isPending) {
     return (
-      <div className={page.grid}>
+      <div className={page.container}>
         <PageHeader title="Recipe" back="/kitchen/recipes" />
         <LoadingState>
           <div className={styles.detail}>
@@ -53,7 +53,7 @@ export function RecipeDetailPage() {
   if (query.error || !query.data) {
     const notFound = isApiError(query.error) && query.error.status === 404;
     return (
-      <div className={page.grid}>
+      <div className={page.container}>
         <PageHeader title="Recipe" back="/kitchen/recipes" />
         <ErrorState
           kind={notFound ? 'notFound' : 'error'}
@@ -100,7 +100,7 @@ function RecipeDetail({ recipe, onServingsChange }: { recipe: Recipe; onServings
     );
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <PageHeader
         title={recipe.name}
         back="/kitchen/recipes"

@@ -94,7 +94,7 @@ export function PantryPage() {
   const pantryEmpty = all.isSuccess && all.data.totalItems === 0;
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <KitchenHeader
         documentTitle="Pantry"
         primaryAction={

@@ -53,7 +53,7 @@ export function WardrobePage() {
   const openNew = () => setAdding(true);
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <WardrobeHeader
         documentTitle="Wardrobe"
         primaryAction={

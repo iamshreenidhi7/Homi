@@ -11,9 +11,10 @@
 .scrolled {
   border-bottom-color: var(--color-border-subtle);
 }
+/* Top-aligned, so a subtitle never moves the title: it sits at the same height on every page. */
 .row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   min-height: var(--header-height);
   padding: var(--space-2) 0;
@@ -24,6 +25,8 @@
 .titles {
   flex: 1 1 auto;
   min-width: 0;
+  /* Centres the title's first line on the 44px buttons beside it. */
+  padding-top: calc((var(--touch-target) - var(--type-h1-line)) / 2);
 }
 .title {
   overflow-wrap: anywhere;

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CalendarCheck, ChefHat, ChevronRight, CircleAlert, CircleCheck, House, ListChecks, PackageMinus, Shirt, TriangleAlert, type LucideIcon } from 'lucide-react';
 import type { Briefing, PantryItem, WhatsNextItem } from '@/api/contract';
-import { Card, Checkbox, EmptyState, InlineError, LinkButton, MatchMeter, SkeletonBlock, SkeletonRows, StatusText } from '@/design-system';
+import { Card, Checkbox, EmptyState, InlineError, LinkButton, MatchMeter, PageHeader, SkeletonBlock, SkeletonRows, StatusText } from '@/design-system';
 import { page } from '@/app/layout/page';
 import { useTimezone, useToday } from '@/app/hooks/useToday';
 import { useMe } from '@/app/providers/AuthProvider';
@@ -15,7 +15,6 @@ import { ClothingPhoto, useClothes, useOutfitSuggestions } from '@/features/ward
 import { daysBetween, formatLongDate, greetingFor, nowTime } from '@/lib/format/dates';
 import { firstName, MEAL_TYPE_LABELS } from '@/lib/format/labels';
 import { formatTime } from '@/lib/format/time';
-import { useDocumentTitle } from '@/lib/hooks/useDocumentTitle';
 import { useBriefing, useWhatsNext } from '../api/queries';
 import styles from '../components/dashboard.module.css';
 
@@ -24,20 +23,14 @@ export function DashboardPage() {
   const me = useMe();
   const today = useToday();
   const tz = useTimezone();
-  useDocumentTitle('Home');
   return (
-    <div className={page.grid}>
-      <header className={styles.cardHead} style={{ alignItems: 'flex-start' }}>
-        <div>
-          <h1 className={styles.greeting}>
-            {greetingFor(nowTime(tz))}, {firstName(me.name)}
-          </h1>
-          <p className="t-body t-secondary" style={{ margin: 'var(--space-1) 0 0' }}>
-            {formatLongDate(today)}
-          </p>
-        </div>
-        <NotificationBell />
-      </header>
+    <div className={page.container}>
+      <PageHeader
+        title={`${greetingFor(nowTime(tz))}, ${firstName(me.name)}`}
+        documentTitle="Home"
+        subtitle={formatLongDate(today)}
+        actions={<NotificationBell />}
+      />
       <WelcomeCard />
       <div className={styles.layout}>
         <div className={styles.column}>

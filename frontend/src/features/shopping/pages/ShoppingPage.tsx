@@ -168,7 +168,7 @@ export function ShoppingPage() {
   const canCopy = !empty && groups.length > 0;
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <KitchenHeader
         documentTitle="Shopping list"
         actions={isMobile ? null : <IconButton icon={Copy} label="Copy as text" disabled={!canCopy} onClick={() => void copy()} />}

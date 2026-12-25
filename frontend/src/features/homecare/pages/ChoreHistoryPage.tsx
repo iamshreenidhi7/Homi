@@ -24,7 +24,7 @@ export function ChoreHistoryPage() {
   }, [history.data]);
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader title="Chore history" subtitle="Last 30 days" back="/homecare" />
       {history.isPending ? (
         <LoadingState>

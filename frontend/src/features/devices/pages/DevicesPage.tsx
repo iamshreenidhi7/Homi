@@ -36,7 +36,7 @@ export function DevicesPage() {
     );
 
   return (
-    <div className={page.grid}>
+    <div className={page.container}>
       <PageHeader
         title="Smart Home"
         actions={

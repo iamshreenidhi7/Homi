@@ -1,18 +1,8 @@
-/* Content widths from DESIGN §8.4: lists 720px, grids 1120px, reading 680px. */
-.list,
-.grid,
-.reading {
+/* One content width for every page, so titles and content share the same left and right edges (DESIGN §5.2). */
+.container {
   width: 100%;
+  max-width: var(--content-width);
   margin-inline: auto;
-}
-.list {
-  max-width: var(--content-list);
-}
-.grid {
-  max-width: var(--content-grid);
-}
-.reading {
-  max-width: var(--content-reading);
 }
 .stack {
   display: flex;

@@ -59,7 +59,7 @@ export function HouseholdPage() {
 
   if (household.isPending)
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Household" />
         <LoadingState>
           <SkeletonRows count={5} />
@@ -68,7 +68,7 @@ export function HouseholdPage() {
     );
   if (household.error)
     return (
-      <div className={page.list}>
+      <div className={page.container}>
         <PageHeader title="Household" />
         <ErrorState title="Couldn't load your household" reason={errorMessage(household.error)} onRetry={() => void household.refetch()} />
       </div>
@@ -110,7 +110,7 @@ export function HouseholdPage() {
   };
 
   return (
-    <div className={page.list}>
+    <div className={page.container}>
       <PageHeader
         title={h.name}
         documentTitle="Household"
