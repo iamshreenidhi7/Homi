@@ -11,26 +11,32 @@ import { MEAL_TYPE_DEFAULT_TIME } from '@/lib/format/labels';
 import { formatTime } from '@/lib/format/time';
 import { newId } from '@/lib/ids';
 import { useRestocksAutomatically } from '../useRestocksAutomatically';
-import { useCookRecipe, useRecipe } from '../api/queries';
+import { useCookRecipe, useRecipe, type RecipeChoices } from '../api/queries';
+import { describeChoices } from '../choices';
 import styles from './recipes.module.css';
 
 interface CookThisSheetProps {
   recipe: Recipe;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** Chosen on the recipe page (FR-COOK-13). */
+  choices?: RecipeChoices;
   mealType?: MealType;
 }
 
 /** S18 Cook this (DESIGN §15.5): date, time, servings, then exactly what HOMI will do (J2, R2, R3). */
-export function CookThisSheet({ recipe, open, onOpenChange, mealType }: CookThisSheetProps) {
+export function CookThisSheet({ recipe, open, onOpenChange, choices = {}, mealType }: CookThisSheetProps) {
   const today = useToday();
   const toast = useToast();
   const showResult = useActionResult();
   const cook = useCookRecipe();
   const defaultTime = MEAL_TYPE_DEFAULT_TIME[mealType ?? recipe.mealTypes[0] ?? 'DINNER'];
+  const initialServings = choices.servings ?? recipe.servings;
+  const { spiceLevel, extras } = choices;
+  const yourVersion = describeChoices(choices);
   const [date, setDate] = useState(today);
   const [time, setTime] = useState(defaultTime);
-  const [servings, setServings] = useState(recipe.servings);
+  const [servings, setServings] = useState(initialServings);
   const [timeError, setTimeError] = useState<string>();
   const idempotencyKey = useRef(newId());
   const pickerRef = useRef<HTMLInputElement>(null);
@@ -39,13 +45,13 @@ export function CookThisSheet({ recipe, open, onOpenChange, mealType }: CookThis
     if (!open) return;
     setDate(today);
     setTime(defaultTime);
-    setServings(recipe.servings);
+    setServings(initialServings);
     setTimeError(undefined);
     idempotencyKey.current = newId();
-  }, [open, today, defaultTime, recipe.servings]);
+  }, [open, today, defaultTime, initialServings]);
 
-  // Availability at the chosen servings drives the shopping preview.
-  const scaled = useRecipe(recipe.id, servings);
+  // Availability at the chosen servings, spice level and extras drives the shopping preview.
+  const scaled = useRecipe(recipe.id, { servings, spiceLevel, extras });
   const toBuy = useMemo(() => (scaled.data ?? recipe).availability.filter((a) => a.state === 'MISSING' || a.state === 'NOT_ENOUGH'), [scaled.data, recipe]);
   // Enough for this meal and nothing more.
   const usedUp = (scaled.data ?? recipe).availability.filter((a) => a.state === 'AVAILABLE' && a.have?.unit === a.needed.unit && a.have.amount <= a.needed.amount);
@@ -61,7 +67,7 @@ export function CookThisSheet({ recipe, open, onOpenChange, mealType }: CookThis
       return;
     }
     try {
-      const result = await cook.mutateAsync({ id: recipe.id, key: idempotencyKey.current, plannedDate: date, plannedTime: time, servings });
+      const result = await cook.mutateAsync({ id: recipe.id, key: idempotencyKey.current, plannedDate: date, plannedTime: time, servings, spiceLevel, extras });
       showResult(result, `${recipe.name} planned for ${formatRelativeDate(date, today).toLowerCase()}`, { itemIds: [recipe.id, result.data.id] });
       onOpenChange(false);
     } catch (e) {
@@ -107,6 +113,12 @@ export function CookThisSheet({ recipe, open, onOpenChange, mealType }: CookThis
             <QuantityStepper value={servings} onChange={setServings} step={1} min={1} max={20} itemName="servings" format={(v) => `${v} ${v === 1 ? 'serving' : 'servings'}`} />
           </div>
         </FieldGroup>
+
+        {yourVersion.length ? (
+          <p className="t-body" style={{ margin: 0 }}>
+            Your version: {yourVersion.join(' · ')}
+          </p>
+        ) : null}
 
         <section aria-labelledby="homi-will">
           <h3 id="homi-will" className="t-h3" style={{ margin: '0 0 var(--space-2)' }}>

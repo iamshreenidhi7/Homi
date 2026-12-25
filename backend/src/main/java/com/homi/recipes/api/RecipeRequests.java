@@ -12,8 +12,11 @@ import com.homi.recipes.application.RecipeIdeaService.IdeaRequest;
 import com.homi.recipes.application.RecipeViews.ConfirmedDeduction;
 import com.homi.recipes.application.RecipeViews.IngredientInput;
 import com.homi.recipes.domain.Cuisine;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Difficulty;
+import com.homi.recipes.domain.RecipeExtra;
+import com.homi.recipes.domain.SpiceLevel;
 import com.homi.recipes.application.MealType;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -114,8 +117,14 @@ final class RecipeRequests {
         List<@NotNull @Valid RecipeIngredientRequest> ingredients;
     }
 
+    /** Without a spice level or extras the recipe is cooked as written (FR-COOK-13). */
     record CookRequest(@NotNull LocalDate plannedDate, @NotNull LocalTime plannedTime,
-            @NotNull @Min(1) @Max(20) Integer servings) {
+            @NotNull @Min(1) @Max(20) Integer servings, @Nullable SpiceLevel spiceLevel,
+            @Nullable @Size(max = Customisation.MAX_EXTRAS) List<@NotNull RecipeExtra> extras) {
+
+        Customisation customisation() {
+            return Customisation.of(spiceLevel, extras);
+        }
     }
 
     record DeductionDto(@NotNull UUID ingredientId, @NotNull @Valid QuantityDto quantity) {

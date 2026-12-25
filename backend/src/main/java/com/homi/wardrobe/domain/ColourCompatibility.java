@@ -72,6 +72,14 @@ public final class ColourCompatibility {
         return lowest;
     }
 
+    /**
+     * Whether a layer or accessory can be worn with a piece. An accessory may repeat its colour, such as a
+     * brown bag with brown shoes.
+     */
+    static boolean goesWith(ClothingColour piece, ClothingColour extra, ClothingCategory extraCategory) {
+        return score(piece, extra) >= (extraCategory == ClothingCategory.ACCESSORY ? SAME_COLOUR : OK);
+    }
+
     public static boolean isNeutral(ClothingColour colour) {
         return NEUTRALS.contains(colour);
     }

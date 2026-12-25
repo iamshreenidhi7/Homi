@@ -3,8 +3,12 @@ package com.homi.database;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.homi.pantry.application.Unit;
+import com.homi.recipes.domain.Cuisine;
+import com.homi.recipes.domain.RecipeExtra;
+import com.homi.recipes.domain.SpiceLevel;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,13 +41,38 @@ class SeedDataIntegrationTest extends PostgresIntegrationTest {
     }
 
     @Test
-    void seedsAtLeastSixtyRecipesMostlyIndian_FR_COOK_02() {
-        int total = count("SELECT count(*) FROM recipes WHERE household_id IS NULL");
-        int indian = count("SELECT count(*) FROM recipes WHERE household_id IS NULL AND cuisine = 'INDIAN'");
+    void seedsRecipesFromAllOverTheWorld_FR_COOK_02() {
+        assertThat(count("SELECT count(*) FROM recipes WHERE household_id IS NULL")).isBetween(150, 200);
 
-        assertThat(total).isGreaterThanOrEqualTo(60);
-        assertThat(indian * 100 / total).isBetween(50, 70);
-        assertThat(count("SELECT count(DISTINCT cuisine) FROM recipes WHERE household_id IS NULL")).isGreaterThanOrEqualTo(5);
+        List<String> thinCuisines = Arrays.stream(Cuisine.values())
+                .filter(cuisine -> cuisine != Cuisine.OTHER)
+                .map(Enum::name)
+                .filter(cuisine -> count("SELECT count(*) FROM recipes WHERE household_id IS NULL AND cuisine = '"
+                        + cuisine + "'") < 3)
+                .toList();
+        assertThat(thinCuisines).isEmpty();
+    }
+
+    @Test
+    void everySeededIngredientHasNutrition_FR_COOK_12() {
+        assertThat(jdbc.queryForList(
+                "SELECT seed_key FROM ingredients WHERE household_id IS NULL AND calories_kcal IS NULL", String.class))
+                .isEmpty();
+    }
+
+    @Test
+    void everyExtraIsASeededIngredient_FR_COOK_13() {
+        List<String> keys = Arrays.stream(RecipeExtra.values()).map(RecipeExtra::ingredientKey).toList();
+
+        assertThat(jdbc.queryForList("SELECT seed_key FROM ingredients WHERE seed_key = ANY (?::text[])", String.class,
+                (Object) keys.toArray(String[]::new))).containsExactlyInAnyOrderElementsOf(keys);
+    }
+
+    @Test
+    void everyChilliIsASeededIngredient_FR_COOK_13() {
+        assertThat(jdbc.queryForList("SELECT seed_key FROM ingredients WHERE seed_key = ANY (?::text[])", String.class,
+                (Object) SpiceLevel.CHILLI_KEYS.toArray(String[]::new)))
+                .containsExactlyInAnyOrderElementsOf(SpiceLevel.CHILLI_KEYS);
     }
 
     @Test

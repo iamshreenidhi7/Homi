@@ -11,6 +11,28 @@ describe('food photos (ADR 0033)', () => {
     expect(RECIPE_PHOTOS.length).toBeGreaterThan(40);
   });
 
+  it('has a photo of every recipe in the library, and a credit for each photo', async () => {
+    const seed = import.meta.glob<string>('../../../../backend/src/main/resources/db/seed/R__seed_recipes.sql', { query: '?raw', import: 'default' });
+    const [load] = Object.values(seed);
+    // ('dal_tadka', 'Dal Tadka', 'Everyday yellow lentils …
+    const names = [...(await load()).matchAll(/^\('[a-z0-9_]+', '((?:[^']|'')+)', '/gm)].map((m) => m[1].replaceAll("''", "'"));
+    expect(names.length).toBeGreaterThanOrEqual(150);
+    // One each: a similar name must not borrow another dish's photo.
+    const photos = names.map(recipePhoto);
+    expect(names.filter((_, i) => !photos[i] || photos.indexOf(photos[i]) !== i)).toEqual([]);
+
+    const page = import.meta.glob<string>('/public/food/credits.html', { query: '?raw', import: 'default' });
+    const credits = await Object.values(page)[0]();
+    const dishes = credits.slice(credits.indexOf('<h2>Dishes</h2>'));
+    const credited = new Set([...dishes.matchAll(/<strong>(.*?)<\/strong>/g)].map((m) => recipePhoto(m[1])));
+    expect(RECIPE_PHOTOS.filter((s) => !credited.has(`/food/recipes/${s}.webp`))).toEqual([]);
+  });
+
+  it('finds a dish under a shorter or longer name', () => {
+    expect(recipePhoto('Paneer fried rice')).toBe('/food/recipes/veg_fried_rice.webp');
+    expect(recipePhoto('Pasta arrabbiata')).toBe('/food/recipes/penne_arrabbiata.webp');
+  });
+
   it('finds an ingredient by name, plural or another common name', () => {
     expect(ingredientPhoto('Tomato')).toBe('/food/ingredients/tomato.webp');
     expect(ingredientPhoto('Tomatoes')).toBe('/food/ingredients/tomato.webp');

@@ -41,7 +41,7 @@ import styles from './RecipeFormPage.module.css';
 const schema = z.object({
   name: z.string().trim().min(1, 'Enter a recipe name').max(100, 'Keep the name to 100 characters'),
   description: z.string().max(500, 'Keep the description to 500 characters'),
-  cuisine: z.enum(['INDIAN', 'INDO_CHINESE', 'ITALIAN', 'MEXICAN', 'CONTINENTAL', 'OTHER']),
+  cuisine: z.enum(Object.keys(CUISINE_LABELS) as [Cuisine, ...Cuisine[]]),
   diet: z.enum(['VEGETARIAN', 'VEGAN', 'EGGETARIAN', 'NON_VEGETARIAN']),
   mealTypes: z.array(z.enum(['BREAKFAST', 'LUNCH', 'DINNER', 'SNACK'])).min(1, 'Pick at least one meal'),
   prepMinutes: z.string().refine((v) => Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= 600, 'Enter minutes from 1 to 600'),

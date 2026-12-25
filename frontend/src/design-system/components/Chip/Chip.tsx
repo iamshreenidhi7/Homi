@@ -67,12 +67,14 @@ export interface ChipRowProps {
   /** Shows "Clear filters" at the end when true (DESIGN §7.7). */
   showClear?: boolean;
   onClear?: () => void;
+  /** Stays one scrollable row on every screen, for a long list of chips. */
+  oneRow?: boolean;
 }
 
 /** One scrollable row on mobile; wraps on tablet and up. */
-export function ChipRow({ label, children, showClear, onClear }: ChipRowProps) {
+export function ChipRow({ label, children, showClear, onClear, oneRow }: ChipRowProps) {
   return (
-    <div role="group" aria-label={label} className={styles.row}>
+    <div role="group" aria-label={label} className={`${styles.row} ${oneRow ? styles.oneRow : ''}`}>
       {children}
       {showClear && onClear ? (
         <Button variant="ghost" size="sm" onClick={onClear}>

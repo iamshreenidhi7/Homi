@@ -26,7 +26,8 @@ import org.springframework.web.client.RestClientException;
 /**
  * Open-Meteo adapter (D4, ADR 0032): no key, and only a city's coordinates are sent. Days beyond
  * the forecast use last year's weather on the same date and say so ({@link Source#TYPICAL}).
- * Answers are cached for 30 minutes per rounded coordinate (API.md §10.4).
+ * Answers are cached for 30 minutes per city (API.md §10.4). Coordinates keep 4 decimals (about 10 m):
+ * in the hills, a kilometre off can be hundreds of metres higher and degrees colder.
  */
 class OpenMeteoWeatherProvider implements WeatherProvider {
 
@@ -74,7 +75,7 @@ class OpenMeteoWeatherProvider implements WeatherProvider {
     }
 
     private Map<LocalDate, DayWeather> cached(Place place, LocalDate from, LocalDate to, Source source) {
-        String key = "%.2f,%.2f,%s,%s,%s".formatted(place.latitude(), place.longitude(), from, to, source);
+        String key = "%.4f,%.4f,%s,%s,%s".formatted(place.latitude(), place.longitude(), from, to, source);
         Instant now = clock.instant();
         Cached hit = cache.get(key);
         if (hit != null && hit.until().isAfter(now)) {
@@ -109,8 +110,11 @@ class OpenMeteoWeatherProvider implements WeatherProvider {
 
     private Optional<JsonNode> fetch(String url, Place place, LocalDate from, LocalDate to, String fields) {
         return get(url + "?latitude={lat}&longitude={lon}&start_date={from}&end_date={to}&daily={fields}&timezone=auto",
-                Math.round(place.latitude() * 100) / 100.0, Math.round(place.longitude() * 100) / 100.0, from, to,
-                fields).map(body -> body.path("daily"));
+                rounded(place.latitude()), rounded(place.longitude()), from, to, fields).map(body -> body.path("daily"));
+    }
+
+    private static double rounded(double degrees) {
+        return Math.round(degrees * 10_000) / 10_000.0;
     }
 
     private static Map<LocalDate, DayWeather> read(JsonNode daily, int yearsBack, Source source) {

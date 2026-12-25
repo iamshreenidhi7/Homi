@@ -33,6 +33,9 @@ public interface IngredientRepository extends JpaRepository<Ingredient, UUID> {
     @Query("select i.id from Ingredient i where i.householdId is null and i.seedKey in :seedKeys")
     List<UUID> findSystemIds(@Param("seedKeys") Iterable<String> seedKeys);
 
+    @Query("select i from Ingredient i where i.householdId is null and i.seedKey in :seedKeys")
+    List<Ingredient> findSystemBySeedKeys(@Param("seedKeys") Iterable<String> seedKeys);
+
     /**
      * Autocomplete: names or aliases starting with {@code prefix} (case-insensitive), names first.
      * {@code prefix} must already have {@code %}, {@code _} and {@code \} escaped by the caller.

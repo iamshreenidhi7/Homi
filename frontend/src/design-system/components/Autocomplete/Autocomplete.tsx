@@ -28,10 +28,12 @@ export interface AutocompleteProps {
   placeholder?: string;
   autoFocus?: boolean;
   onEnterWithoutSelection?: (text: string) => void;
+  /** The list takes its own space instead of floating, for short sheets that would cut it off. */
+  inlineList?: boolean;
 }
 
 /** Combobox with a listbox of max 6 results (WAI-ARIA combobox pattern). */
-export function Autocomplete({ label, optional, hideLabel, error, helper, query, onQueryChange, options, onSelect, onCreate, loading, placeholder, autoFocus, onEnterWithoutSelection }: AutocompleteProps) {
+export function Autocomplete({ label, optional, hideLabel, error, helper, query, onQueryChange, options, onSelect, onCreate, loading, placeholder, autoFocus, onEnterWithoutSelection, inlineList }: AutocompleteProps) {
   const listId = useId();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
@@ -96,7 +98,7 @@ export function Autocomplete({ label, optional, hideLabel, error, helper, query,
             }}
           />
           {expanded ? (
-            <ul id={listId} role="listbox" className={styles.list}>
+            <ul id={listId} role="listbox" className={`${styles.list} ${inlineList ? styles.inline : ''}`}>
               {loading && shown.length === 0 ? (
                 <li className={styles.status} role="presentation">
                   Searching…

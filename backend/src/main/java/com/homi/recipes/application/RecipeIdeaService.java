@@ -32,6 +32,7 @@ import com.homi.recipes.application.RecipeIdeaGenerator.Prompt;
 import com.homi.recipes.application.RecipeViews.RecipeCard;
 import com.homi.recipes.application.RecipeViews.RecipeFilter;
 import com.homi.recipes.domain.AvailabilityState;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Recipe;
 
@@ -91,8 +92,7 @@ public class RecipeIdeaService {
         Map<UUID, IngredientStock> stock = pantry.stockFor(householdId, catalogue.stream()
                 .collect(Collectors.toMap(IngredientRef::id, IngredientRef::canonicalUnit)), today);
         List<IngredientRef> inStock = catalogue.stream().filter(ref -> isInStock(stock.get(ref.id()))).toList();
-        List<RecipeCard> known = recipes.list(householdId, null,
-                new RecipeFilter(null, null, null, null, null, false, null, null, true), today);
+        List<RecipeCard> known = recipes.list(householdId, null, RecipeFilter.none(), today);
 
         Prompt prompt = new Prompt(request.wish(), request.mealType(), diet, request.maxPrepMinutes(),
                 household.map(HouseholdInfo::preferredCuisines).orElse(List.of()),
@@ -143,7 +143,7 @@ public class RecipeIdeaService {
                 || draft.ingredients().size() > RecipeService.MAX_INGREDIENTS) {
             return false;
         }
-        if (wanted != null && !RecipeService.suits(draft.diet(), wanted)) {
+        if (wanted != null && !draft.diet().suits(wanted)) {
             return false;
         }
         Set<String> names = new HashSet<>();
@@ -175,7 +175,7 @@ public class RecipeIdeaService {
                     draft.cuisine(), draft.diet(), draft.mealTypes(), draft.prepMinutes(), draft.difficulty(),
                     draft.servings(), draft.steps()));
             unsaved.replaceIngredients(known);
-            matching.evaluate(householdId, unsaved, draft.servings(), today).lines()
+            matching.evaluate(householdId, unsaved, draft.servings(), Customisation.NONE, today).lines()
                     .forEach(line -> states.put(line.ingredient().id(), line.state()));
         }
         List<IdeaLine> lines = draft.ingredients().stream()

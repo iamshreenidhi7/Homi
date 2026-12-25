@@ -3,6 +3,8 @@ package com.homi.recipes.domain;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
 
@@ -15,7 +17,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Table;
 
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.annotations.UpdateTimestamp;
+import org.hibernate.type.SqlTypes;
 
 /**
  * A recipe planned for a date and time (FR-COOK-08). The recipe name is copied so the plan
@@ -44,6 +48,14 @@ public class MealPlan extends AssignedIdEntity {
     private short servings;
 
     @Enumerated(EnumType.STRING)
+    @Column(name = "spice_level", nullable = false, updatable = false)
+    private SpiceLevel spiceLevel;
+
+    @JdbcTypeCode(SqlTypes.ARRAY)
+    @Column(name = "extras", nullable = false, updatable = false)
+    private List<String> extras = new ArrayList<>();
+
+    @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private MealPlanStatus status;
 
@@ -65,7 +77,7 @@ public class MealPlan extends AssignedIdEntity {
     }
 
     public MealPlan(UUID householdId, Recipe recipe, LocalDate plannedDate, LocalTime plannedTime, int servings,
-            UUID createdByUserId) {
+            Customisation customisation, UUID createdByUserId) {
         super(UUID.randomUUID());
         this.householdId = Objects.requireNonNull(householdId);
         this.recipeId = recipe.getId();
@@ -73,6 +85,8 @@ public class MealPlan extends AssignedIdEntity {
         this.plannedDate = Objects.requireNonNull(plannedDate);
         this.plannedTime = Objects.requireNonNull(plannedTime);
         this.servings = (short) ServingsScaler.requireValidServings(servings);
+        this.spiceLevel = customisation.spiceLevel();
+        this.extras = new ArrayList<>(customisation.extras().stream().map(Enum::name).toList());
         this.status = MealPlanStatus.PLANNED;
         this.createdByUserId = createdByUserId;
     }
@@ -122,6 +136,10 @@ public class MealPlan extends AssignedIdEntity {
 
     public int getServings() {
         return servings;
+    }
+
+    public Customisation getCustomisation() {
+        return new Customisation(spiceLevel, extras.stream().map(RecipeExtra::valueOf).toList());
     }
 
     public MealPlanStatus getStatus() {

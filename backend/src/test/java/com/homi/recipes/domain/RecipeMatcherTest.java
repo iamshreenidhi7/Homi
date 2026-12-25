@@ -98,7 +98,7 @@ class RecipeMatcherTest {
     }
 
     @Test
-    void appliesTheFortyPercentDefaultThreshold_FR_COOK_10() {
+    void suggestsOnlyRecipesFromFortyPercentUp_FR_COOK_10() {
         RecipeMatch forty = RecipeMatcher.match(List.of(
                 line("A", "1", false, Stock.staple()),
                 line("B", "1", false, Stock.staple()),
@@ -111,8 +111,8 @@ class RecipeMatcherTest {
                 line("C", "1", false, Stock.none())));
 
         assertThat(forty.matchScore()).isEqualTo(40);
-        assertThat(forty.isShownByDefault()).isTrue();
-        assertThat(belowForty.isShownByDefault()).isFalse();
+        assertThat(forty.isGoodSuggestion()).isTrue();
+        assertThat(belowForty.isGoodSuggestion()).isFalse();
     }
 
     @Test

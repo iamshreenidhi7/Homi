@@ -16,8 +16,8 @@ public record RecipeMatch(
         int requiredCount,
         List<IngredientAvailability> availability) {
 
-    /** FR-COOK-10: recipes below this match score are hidden unless "show all" is chosen. */
-    public static final int DEFAULT_MIN_MATCH_SCORE = 40;
+    /** HOMI itself only suggests recipes with at least this match score (morning briefing). */
+    public static final int MIN_SUGGESTED_MATCH_SCORE = 40;
 
     public RecipeMatch {
         missingEssential = List.copyOf(missingEssential);
@@ -28,7 +28,7 @@ public record RecipeMatch(
         return missingEssential.isEmpty();
     }
 
-    public boolean isShownByDefault() {
-        return matchScore >= DEFAULT_MIN_MATCH_SCORE;
+    public boolean isGoodSuggestion() {
+        return matchScore >= MIN_SUGGESTED_MATCH_SCORE;
     }
 }

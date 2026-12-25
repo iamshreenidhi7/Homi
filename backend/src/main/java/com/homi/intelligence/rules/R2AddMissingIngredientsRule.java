@@ -14,14 +14,13 @@ import com.homi.pantry.application.PantryQueryService.StockState;
 import com.homi.pantry.application.Unit;
 import com.homi.recipes.application.RecipeScheduled;
 import com.homi.recipes.application.RecipeService;
+import com.homi.recipes.application.RecipeViews.AvailabilityLine;
 import com.homi.recipes.application.RecipeViews.RecipeDetail;
-import com.homi.recipes.application.RecipeViews.RecipeLine;
 import com.homi.shopping.application.ShoppingCommandService;
 import com.homi.shopping.application.ShoppingCommandService.AddOutcome;
 import com.homi.shopping.application.ShoppingCommandService.AddRequest;
 import com.homi.shopping.application.ShoppingSource;
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -42,9 +41,6 @@ import org.springframework.stereotype.Component;
  */
 @Component
 class R2AddMissingIngredientsRule {
-
-    /** Same precision as stored quantities (DR-02). */
-    private static final int QUANTITY_SCALE = 3;
 
     private final RuleRunner runner;
     private final RecipeService recipes;
@@ -74,8 +70,9 @@ class R2AddMissingIngredientsRule {
     private Outcome apply(RecipeScheduled event) {
         UUID householdId = event.householdId();
         LocalDate today = householdTime.today(householdId);
-        RecipeDetail recipe = recipes.detail(householdId, event.userId(), false, event.recipeId(), null, today);
-        Map<UUID, Needed> needed = neededIngredients(recipe, event.servings(), directory.stapleIngredientIds(householdId));
+        RecipeDetail recipe = recipes.detail(householdId, event.userId(), false, event.recipeId(), event.servings(),
+                event.customisation(), today);
+        Map<UUID, Needed> needed = neededIngredients(recipe, directory.stapleIngredientIds(householdId));
         Map<UUID, IngredientStock> stock = pantry.stockFor(householdId, needed.values().stream()
                 .collect(Collectors.toMap(Needed::ingredientId, Needed::unit)), today);
 
@@ -105,21 +102,16 @@ class R2AddMissingIngredientsRule {
         return added == 0 && alreadyAdded > 0 ? Outcome.duplicate(details) : Outcome.applied(details);
     }
 
-    /** Recipe lines scaled to the planned servings (FR-COOK-08), one per ingredient, staples left out. */
-    private static Map<UUID, Needed> neededIngredients(RecipeDetail recipe, int servings, Set<UUID> staples) {
+    /**
+     * What the planned servings need (FR-COOK-08), with the member's spice level and extras (FR-COOK-13), one line
+     * per ingredient, staples left out.
+     */
+    private static Map<UUID, Needed> neededIngredients(RecipeDetail recipe, Set<UUID> staples) {
         Map<UUID, Needed> needed = new LinkedHashMap<>();
-        for (RecipeLine line : recipe.ingredients()) {
+        for (AvailabilityLine line : recipe.availability()) {
             UUID ingredientId = line.ingredient().id();
-            if (staples.contains(ingredientId)) {
-                continue;
-            }
-            BigDecimal quantity = line.quantity().multiply(BigDecimal.valueOf(servings))
-                    .divide(BigDecimal.valueOf(recipe.baseServings()), QUANTITY_SCALE, RoundingMode.HALF_UP);
-            Needed existing = needed.get(ingredientId);
-            if (existing == null) {
-                needed.put(ingredientId, new Needed(ingredientId, quantity, line.unit()));
-            } else if (existing.unit() == line.unit()) {
-                needed.put(ingredientId, new Needed(ingredientId, existing.quantity().add(quantity), line.unit()));
+            if (!staples.contains(ingredientId)) {
+                needed.put(ingredientId, new Needed(ingredientId, line.needed(), line.unit()));
             }
         }
         return needed;

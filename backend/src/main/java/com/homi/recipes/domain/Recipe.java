@@ -71,6 +71,10 @@ public class Recipe extends AssignedIdEntity {
     @Column(name = "servings", nullable = false)
     private short servings;
 
+    /** Desserts and sweet drinks: toppings instead of protein and vegetables, and no chilli (FR-COOK-13). */
+    @Column(name = "is_sweet", nullable = false, updatable = false)
+    private boolean isSweet;
+
     @JdbcTypeCode(SqlTypes.ARRAY)
     @Column(name = "steps", nullable = false)
     private List<String> steps = new ArrayList<>();
@@ -248,6 +252,10 @@ public class Recipe extends AssignedIdEntity {
 
     public List<String> getSteps() {
         return List.copyOf(steps);
+    }
+
+    public boolean isSweet() {
+        return isSweet;
     }
 
     public String getImagePublicId() {

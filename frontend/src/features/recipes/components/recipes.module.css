@@ -255,3 +255,70 @@
 .sheetActions > * {
   flex: 1;
 }
+.nutritionLine {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kcal {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  color: var(--color-text-secondary);
+  font-size: var(--type-small-size);
+  font-variant-numeric: tabular-nums;
+}
+.kcal strong {
+  color: var(--color-text-primary);
+}
+.benefits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.nutrition {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+.facts > div {
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-sunken);
+  text-align: center;
+}
+.facts dt {
+  color: var(--color-text-secondary);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-line);
+}
+.facts dd {
+  margin: 0;
+  font-size: var(--type-small-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.benefitList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.benefitList li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}

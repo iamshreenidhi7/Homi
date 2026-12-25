@@ -79,7 +79,7 @@ class StylistTest {
                 .options().get(0).look();
 
         assertThat(look.pieces()).containsExactly(set, juttis, necklace);
-        assertThat(look.pros()).contains("Your gold necklace dresses it up");
+        assertThat(look.pros()).contains("Dressed up with your gold necklace");
         assertThat(WardrobeGaps.find(List.of(juttis), festive, Optional.empty(),
                 Stylist.missing(List.of(juttis), Occasion.ETHNIC_FESTIVE), 0))
                 .extracting(WardrobeGaps.Gap::category).containsExactly(ClothingCategory.KURTA_SET);
@@ -153,6 +153,20 @@ class StylistTest {
     }
 
     @Test
+    void anAccessoryMayMatchTheShoes() {
+        Garment shoes = garment("Brown loafers", ClothingCategory.FOOTWEAR, ClothingColour.BROWN, Warmth.LIGHT, CASUAL);
+        Garment brownBag = Clothes.accessory("Brown tote", ClothingType.BAG, ClothingColour.BROWN, CASUAL);
+        Garment brownJacket = garment("Brown jacket", ClothingCategory.OUTERWEAR, ClothingColour.BROWN, Warmth.LIGHT,
+                CASUAL);
+
+        assertThat(Stylist.matching(List.of(tee, jeans, shoes), List.of(brownBag, brownJacket)))
+                .containsExactly(brownBag);
+        Garment pinkShoes = garment("Pink flats", ClothingCategory.FOOTWEAR, ClothingColour.PINK, Warmth.LIGHT, CASUAL);
+        Garment redBag = Clothes.accessory("Red bag", ClothingType.BAG, ClothingColour.RED, CASUAL);
+        assertThat(Stylist.matching(List.of(tee, jeans, pinkShoes), List.of(redBag))).isEmpty();
+    }
+
+    @Test
     void neverCombinesClashingColours() {
         Garment pink = garment("Pink skirt", ClothingCategory.BOTTOM, ClothingColour.PINK, Warmth.LIGHT, CASUAL);
 
@@ -206,7 +220,7 @@ class StylistTest {
         assertThat(options).hasSize(3);
         assertThat(options.get(0).look().pieces()).containsExactlyInAnyOrder(partyTop, partyJeans, heels);
         assertThat(options.subList(1, 3)).allSatisfy(option -> {
-            assertThat(option.look().cons()).anyMatch(con -> con.endsWith("is usually for other occasions"));
+            assertThat(option.look().cons()).anyMatch(con -> con.startsWith("Not your usual pick for this occasion: "));
             assertThat(option.look().pieces()).doesNotContain(gymTop);
         });
     }

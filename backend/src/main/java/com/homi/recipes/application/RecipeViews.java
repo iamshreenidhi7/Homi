@@ -13,9 +13,13 @@ import com.homi.pantry.application.PantryQueryService.IngredientRef;
 import com.homi.pantry.application.Unit;
 import com.homi.recipes.domain.AvailabilityState;
 import com.homi.recipes.domain.Cuisine;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Difficulty;
 import com.homi.recipes.domain.MealPlanStatus;
+import com.homi.recipes.domain.NutritionBenefit;
+import com.homi.recipes.domain.RecipeExtra;
+import com.homi.recipes.domain.SpiceLevel;
 
 import jakarta.annotation.Nullable;
 
@@ -32,13 +36,30 @@ public final class RecipeViews {
     public record RecipeCard(UUID id, String name, Cuisine cuisine, Diet diet, List<MealType> mealTypes,
             int prepMinutes, Difficulty difficulty, @JsonIgnore int servings, @Nullable String imageUrl, boolean isCustom,
             boolean isFavourite, int matchScore, List<String> missingEssential, boolean usesExpiringItems,
-            int availableCount, int requiredCount) {
+            int availableCount, int requiredCount, @Nullable Nutrition nutrition) {
     }
 
-    /** {@code Recipe} (API.md §7), with availability computed for {@code servings}. */
+    /**
+     * {@code Nutrition} (API.md §7.6): an estimate for one serving, worked out from the ingredients (FR-COOK-12).
+     *
+     * @param isComplete false when an ingredient has no nutrition data, so the real values are higher
+     */
+    public record Nutrition(int calories, double proteinG, double carbsG, double fatG, double fibreG, double ironMg,
+            int calciumMg, int vitaminCMg, List<NutritionBenefit> benefits, boolean isComplete) {
+    }
+
+    /** What a member can choose for this recipe (FR-COOK-13). No spice levels for a sweet dish. */
+    public record RecipeOptions(List<SpiceLevel> spiceLevels, List<ExtraOption> extras) {
+    }
+
+    public record ExtraOption(RecipeExtra extra, RecipeExtra.Kind kind, Diet diet, IngredientRef ingredient,
+            BigDecimal amountPerServing, Unit unit) {
+    }
+
+    /** {@code Recipe} (API.md §7), with availability and nutrition for the servings and customisation asked for. */
     public record RecipeDetail(RecipeCard card, String description, List<String> steps, int baseServings,
             List<RecipeLine> ingredients, List<AvailabilityLine> availability, UUID createdByUserId, boolean canEdit,
-            int version) {
+            int version, Customisation customisation, RecipeOptions options) {
     }
 
     /** {@code RecipeIngredient} (API.md §7.6) at the recipe's base servings. */
@@ -52,7 +73,7 @@ public final class RecipeViews {
 
     /** {@code MealPlan} (API.md §7). The cooking task ID is added by the web layer from the tasks module. */
     public record MealPlanView(UUID id, UUID recipeId, String recipeName, LocalDate plannedDate, LocalTime plannedTime,
-            int servings, MealPlanStatus status, UUID createdByUserId, Instant cookedAt) {
+            int servings, Customisation customisation, MealPlanStatus status, UUID createdByUserId, Instant cookedAt) {
     }
 
     /** {@code DeductionPreview} (API.md §7) for "Update pantry?" (S19, R4). */
@@ -68,9 +89,15 @@ public final class RecipeViews {
             BigDecimal currentlyHave, BigDecimal remainingAfter, Unit pantryUnit, AvailabilityState state) {
     }
 
-    /** Filters of {@code GET /recipes}. Null or empty means "any". */
+    /**
+     * Filters of {@code GET /recipes}. Null or empty means "any".
+     *
+     * @param availableOnly only recipes whose essential ingredients are all in the pantry (FR-COOK-10)
+     * @param highProtein   only recipes with the {@code HIGH_PROTEIN} benefit (FR-COOK-14)
+     */
     public record RecipeFilter(MealType mealType, Diet diet, Set<Cuisine> cuisines, Integer maxPrepMinutes,
-            Set<Difficulty> difficulties, boolean favouritesOnly, UUID usesIngredientId, String q, boolean showAll) {
+            Set<Difficulty> difficulties, boolean favouritesOnly, UUID usesIngredientId, String q, boolean availableOnly,
+            boolean highProtein) {
 
         public RecipeFilter {
             cuisines = cuisines == null ? Set.of() : Set.copyOf(cuisines);
@@ -78,7 +105,7 @@ public final class RecipeViews {
         }
 
         public static RecipeFilter none() {
-            return new RecipeFilter(null, null, null, null, null, false, null, null, false);
+            return new RecipeFilter(null, null, null, null, null, false, null, null, false, false);
         }
     }
 

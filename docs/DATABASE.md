@@ -102,7 +102,8 @@ These value lists are reused by several tables. Every check constraint that uses
 |---|---|
 | `role` | `OWNER`, `MEMBER` |
 | `diet` | `VEGETARIAN`, `VEGAN`, `EGGETARIAN`, `NON_VEGETARIAN` |
-| `cuisine` | `INDIAN`, `INDO_CHINESE`, `ITALIAN`, `MEXICAN`, `CONTINENTAL`, `OTHER` |
+| `cuisine` | `INDIAN`, `INDO_CHINESE`, `SOUTH_ASIAN`, `CHINESE`, `JAPANESE`, `KOREAN`, `THAI`, `VIETNAMESE`, `SOUTHEAST_ASIAN`, `MIDDLE_EASTERN`, `AFRICAN`, `ITALIAN`, `GREEK`, `SPANISH`, `FRENCH`, `BRITISH`, `EASTERN_EUROPEAN`, `CONTINENTAL`, `AMERICAN`, `MEXICAN`, `LATIN_AMERICAN`, `CARIBBEAN`, `OTHER` |
+| `spice_level` | `MILD`, `REGULAR`, `HOT`, `EXTRA_HOT` |
 | `meal_type` | `BREAKFAST`, `LUNCH`, `DINNER`, `SNACK` |
 | `difficulty` | `EASY`, `MEDIUM`, `HARD` |
 | `priority` | `LOW`, `MEDIUM`, `HIGH` |
@@ -444,6 +445,7 @@ The catalogue. System ingredients have no household; custom ingredients belong t
 | `category` | text | ✓ | `OTHER` | `ingredient_category` enum |
 | `canonical_unit` | text | ✓ | — | `unit` enum (FR-PAN-02) |
 | `default_threshold` | numeric(12,3) | ✓ | 0 | ≥ 0, in `canonical_unit` |
+| `calories_kcal`, `protein_g`, `carbs_g`, `fat_g`, `fibre_g`, `iron_mg`, `calcium_mg`, `vitamin_c_mg` | numeric(7,2) | | null | ≥ 0, all set or all null. Per 100 g or 100 ml, or per piece or packet, following `canonical_unit` (ADR 0034) |
 | `created_at`, `updated_at` | timestamptz | ✓ | `now()` | — |
 
 Uniqueness of names:
@@ -528,6 +530,7 @@ Rows are never updated (append-only).
 | `difficulty` | text | ✓ | — | `difficulty` enum |
 | `servings` | smallint | ✓ | — | 1–20 |
 | `steps` | text[] | ✓ | — | 1–30 ordered steps, each 1–1000 chars |
+| `is_sweet` | boolean | ✓ | false | Sweet dishes take toppings, and no spice level (ADR 0034) |
 | `image_public_id` | text | | null | Cloudinary public ID |
 | `image_url` | text | | null | Delivery URL (DR-08); both image columns set or both null |
 | `version` | integer | ✓ | 0 | — |
@@ -571,6 +574,8 @@ Favourites are personal (US-45).
 | `planned_date` | date | ✓ | — | Household-local |
 | `planned_time` | time | ✓ | — | Household-local (FR-COOK-08 defaults) |
 | `servings` | smallint | ✓ | — | 1–20 |
+| `spice_level` | text | ✓ | `REGULAR` | `spice_level` enum (FR-COOK-13) |
+| `extras` | text[] | ✓ | `{}` | At most 6 known extras. The shopping list and the deduction include them |
 | `status` | text | ✓ | `PLANNED` | `PLANNED`, `COOKED`, `CANCELLED` |
 | `cooked_at` | timestamptz | | null | Check: `(status = 'COOKED') = (cooked_at IS NOT NULL)` |
 | `created_by_user_id` | uuid | | null | FK → `users.id`, **Delete: set null** |
@@ -1130,7 +1135,7 @@ Ordered to satisfy foreign keys:
 | Seed | Location | Type | Identity |
 |---|---|---|---|
 | Ingredient catalogue (≥ 200; FR-PAN-02) | `db/seed/` | Repeatable migration (`R__seed_ingredients.sql`) | `ingredients.seed_key` |
-| System recipes (≥ 60; FR-COOK-02) with ingredients | `db/seed/` | Repeatable (`R__seed_recipes.sql`), runs after ingredients (alphabetical naming ensures order) | `recipes.seed_key`; ingredients referenced by `seed_key` |
+| System recipes (≥ 150; FR-COOK-02) with ingredients | `db/seed/` | Repeatable (`R__seed_recipes.sql`), runs after ingredients (alphabetical naming ensures order) | `recipes.seed_key`; ingredients referenced by `seed_key` |
 | Task templates (FR-TASK-07) | `db/seed/` | Repeatable (`R__seed_task_templates.sql`) | `task_templates.code` |
 | Demo household (DR-07) | `db/demo/` | Repeatable; included in Flyway locations **only** for `dev` and `demo` profiles | Fixed UUIDs |
 

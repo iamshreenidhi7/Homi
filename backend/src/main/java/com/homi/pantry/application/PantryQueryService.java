@@ -35,6 +35,12 @@ public interface PantryQueryService {
     /** Every catalogue entry the household can see (system and its own), by name. */
     List<IngredientRef> catalogue(UUID householdId);
 
+    /** Nutrition of the given ingredients. Ingredients without data, such as a household's own, are left out. */
+    Map<UUID, IngredientNutrition> nutrition(Collection<UUID> ingredientIds);
+
+    /** IDs of system ingredients by their seed key; unknown keys are left out. */
+    Map<String, UUID> systemIngredientIds(Collection<String> seedKeys);
+
     default Optional<IngredientRef> ingredient(UUID householdId, UUID ingredientId) {
         return Optional.ofNullable(ingredients(householdId, List.of(ingredientId)).get(ingredientId));
     }
@@ -78,6 +84,11 @@ public interface PantryQueryService {
     }
 
     record LowStockItem(UUID pantryItemId, UUID ingredientId, BigDecimal total, BigDecimal threshold, Unit unit) {
+    }
+
+    /** Nutrients in {@code perAmount} of {@code unit}, the ingredient's canonical unit: 100 g, 100 ml or one piece. */
+    record IngredientNutrition(UUID ingredientId, Unit unit, int perAmount, double calories, double proteinG,
+            double carbsG, double fatG, double fibreG, double ironMg, double calciumMg, double vitaminCMg) {
     }
 
     /** {@code IngredientRef} (API.md §7). */

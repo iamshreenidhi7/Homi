@@ -41,7 +41,7 @@ mvn spring-boot:run
 At start-up Flyway connects as `DB_MIGRATION_USERNAME` and applies:
 
 - versioned migrations in `backend/src/main/resources/db/migration/`, the whole schema in DATABASE.md;
-- repeatable seeds in `backend/src/main/resources/db/seed/`: the ingredient catalogue (200+) and the system recipe library (60+).
+- repeatable seeds in `backend/src/main/resources/db/seed/`: the ingredient catalogue (200+) and the system recipe library (190+).
 
 With `SPRING_PROFILES_ACTIVE=dev` (or `demo`) Flyway also loads the demo household from `backend/src/main/resources/db/demo/`: three fictional members with pantry, meals, shopping, tasks, chores, wardrobe and devices covering journeys J1–J8. Its dates are relative to the day it was loaded. It is never loaded in `prod`.
 

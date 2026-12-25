@@ -12,13 +12,16 @@ import java.util.List;
 import com.homi.database.PostgresIntegrationTest;
 import com.homi.database.TestHouseholds;
 import com.homi.recipes.domain.Cuisine;
+import com.homi.recipes.domain.Customisation;
 import com.homi.recipes.domain.Diet;
 import com.homi.recipes.domain.Difficulty;
 import com.homi.recipes.domain.MealPlan;
 import com.homi.recipes.domain.MealPlanStatus;
 import com.homi.recipes.application.MealType;
 import com.homi.recipes.domain.Recipe;
+import com.homi.recipes.domain.RecipeExtra;
 import com.homi.recipes.domain.RecipeIngredient;
+import com.homi.recipes.domain.SpiceLevel;
 
 import jakarta.persistence.EntityManager;
 
@@ -77,7 +80,7 @@ class RecipePersistenceIntegrationTest extends PostgresIntegrationTest {
 
         List<Recipe> visible = recipes.findAllVisibleWithIngredients(home.householdId());
 
-        assertThat(visible).filteredOn(Recipe::isSystem).hasSizeGreaterThanOrEqualTo(60)
+        assertThat(visible).filteredOn(Recipe::isSystem).hasSizeBetween(150, 200)
                 .allSatisfy(recipe -> assertThat(recipe.getIngredients()).isNotEmpty());
         assertThat(visible).filteredOn(recipe -> !recipe.isSystem()).hasSize(1);
     }
@@ -107,7 +110,7 @@ class RecipePersistenceIntegrationTest extends PostgresIntegrationTest {
     void mealPlanIsPlannedThenCookedAndFoundByDate() {
         Recipe recipe = customRecipe(home);
         MealPlan plan = mealPlans.save(new MealPlan(home.householdId(), recipe, TODAY, MealType.DINNER.defaultTime(), 3,
-                home.userId()));
+                new Customisation(SpiceLevel.HOT, List.of(RecipeExtra.PANEER, RecipeExtra.SPINACH)), home.userId()));
         flushAndClear();
 
         MealPlan loaded = mealPlans.findByIdAndHouseholdId(plan.getId(), home.householdId()).orElseThrow();
@@ -121,13 +124,16 @@ class RecipePersistenceIntegrationTest extends PostgresIntegrationTest {
                     assertThat(found.getStatus()).isEqualTo(MealPlanStatus.COOKED);
                     assertThat(found.getRecipeName()).isEqualTo("Test omelette");
                     assertThat(found.getPlannedTime()).isEqualTo(LocalTime.of(20, 0));
+                    assertThat(found.getCustomisation()).isEqualTo(
+                            new Customisation(SpiceLevel.HOT, List.of(RecipeExtra.PANEER, RecipeExtra.SPINACH)));
                 });
         assertThat(mealPlans.findByIdAndHouseholdId(plan.getId(), otherHome.householdId())).isEmpty();
     }
 
     @Test
     void aCookedMealCannotBeCancelled() {
-        MealPlan plan = new MealPlan(home.householdId(), customRecipe(home), TODAY, LocalTime.NOON, 2, home.userId());
+        MealPlan plan = new MealPlan(home.householdId(), customRecipe(home), TODAY, LocalTime.NOON, 2,
+                Customisation.NONE, home.userId());
         plan.markCooked(Instant.now());
 
         assertThatThrownBy(plan::cancel).isInstanceOf(IllegalStateException.class);

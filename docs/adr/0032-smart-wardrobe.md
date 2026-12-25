@@ -20,7 +20,7 @@ Wearing or saving accepts one top, bottom, dress, set or pair of shoes from a re
 
 **Extras.** `OutfitExtras` lists, for each option, the layers and accessories that can be added: what the user owns that suits the occasion and colours, or an idea when they own none. Each is recommended, optional or not for today's weather. Adding one does not change the option's score.
 
-**Weather.** Open-Meteo, without a key. The city belongs to each user (`weather_cities`), not the household as API4 proposed: `PATCH /household` is Owner-only, and members of one home can be in different cities. Beyond the 14-day forecast, trips use the same dates of last year, marked `TYPICAL`.
+**Weather.** Open-Meteo, without a key. The city's coordinates are sent to 4 decimals, because in the hills a kilometre changes the height and so the temperature. The city belongs to each user (`weather_cities`), not the household as API4 proposed: `PATCH /household` is Owner-only, and members of one home can be in different cities. Beyond the 14-day forecast, trips use the same dates of last year, marked `TYPICAL`.
 
 **Travel.** A trip stores its city, dates, bag, occasion per day and ticked items. The outfits and packing list are worked out on every read, so they follow the forecast and the wardrobe.
 
