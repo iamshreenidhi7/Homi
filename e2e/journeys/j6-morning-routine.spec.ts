@@ -26,6 +26,6 @@ test("J6 Morning routine: Home summarises today and What's Next leads", async ({
   const briefing = page.getByRole('region', { name: /^Good morning, Asha$/ });
   await expect(briefing.getByRole('link', { name: /^Today: 1 task$/ })).toBeVisible();
   await expect(briefing.getByRole('link', { name: /^Milk expires today$/ })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Today' })).toContainText('Call the plumber');
+  await expect(page.getByRole('region', { name: 'To-do list' })).toContainText('Call the plumber');
   await expectAccessible(page, 'S6 Home');
 });

@@ -1,24 +1,18 @@
 import { useState } from 'react';
 import { MapPin } from 'lucide-react';
 import type { City, DayWeather, LocalDate } from '@/api/contract';
-import { Button, Sheet, useToast } from '@/design-system';
+import { Button } from '@/design-system';
 import { useToday } from '@/app/hooks/useToday';
-import { errorMessage } from '@/lib/errors/messages';
 import { formatRelativeDate } from '@/lib/format/dates';
 import { WEATHER_LABELS } from '@/lib/format/labels';
-import { useSetWeatherCity } from '../api/queries';
-import { CityField } from './CityField';
 import { WEATHER_ICONS, weatherFacts } from './weather';
+import { WeatherCitySheet } from './WeatherCitySheet';
 import styles from './wardrobe.module.css';
 
 /** The forecast the outfits are chosen for, with the city to change. */
 export function WeatherPanel({ city, weather, date }: { city: City | null; weather: DayWeather | null; date: LocalDate }) {
   const today = useToday();
-  const toast = useToast();
-  const setWeatherCity = useSetWeatherCity();
   const [open, setOpen] = useState(false);
-  const [picked, setPicked] = useState<City | null>(null);
-  const [error, setError] = useState<string>();
   const Icon = weather ? WEATHER_ICONS[weather.condition] : MapPin;
 
   return (
@@ -57,31 +51,11 @@ export function WeatherPanel({ city, weather, date }: { city: City | null; weath
       </div>
       <Button
         variant={city ? 'ghost' : 'secondary'}
-        onClick={() => {
-          setPicked(null);
-          setError(undefined);
-          setOpen(true);
-        }}
+        onClick={() => setOpen(true)}
       >
         {city ? 'Change city' : 'Set city'}
       </Button>
-      <Sheet
-        open={open}
-        onOpenChange={setOpen}
-        title="Your city"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!picked) return setError('Pick a city from the list');
-          setWeatherCity.mutate(picked, { onSuccess: () => setOpen(false), onError: (err) => toast.show({ message: errorMessage(err), tone: 'error' }) });
-        }}
-        footer={
-          <Button type="submit" variant="primary" fullWidth write loading={setWeatherCity.isPending}>
-            Save city
-          </Button>
-        }
-      >
-        <CityField label="City" value={picked} onChange={(c) => { setPicked(c); setError(undefined); }} error={error} helper="Only you see this. It is used for the forecast." />
-      </Sheet>
+      <WeatherCitySheet open={open} onOpenChange={setOpen} />
     </section>
   );
 }
