@@ -25,17 +25,22 @@ public final class StyleRequestParser {
 
     static {
         OCCASION_WORDS.put(Occasion.GYM, List.of("gym", "workout", "work out", "run", "running", "yoga", "sports",
-                "exercise", "jogging"));
+                "exercise", "jogging", "zumba", "badminton", "cricket", "football", "cycling", "marathon"));
         OCCASION_WORDS.put(Occasion.ETHNIC_FESTIVE, List.of("wedding", "festival", "festive", "ethnic", "puja",
-                "pooja", "diwali", "eid", "navratri", "sangeet", "mehendi", "onam", "pongal", "traditional"));
+                "pooja", "diwali", "eid", "navratri", "sangeet", "mehendi", "onam", "pongal", "traditional",
+                "weddings", "shaadi", "haldi", "reception", "engagement", "garba", "dandiya", "holi", "rakhi",
+                "raksha bandhan", "ganesh chaturthi", "durga puja", "karva chauth", "ugadi", "bihu", "lohri", "temple",
+                "housewarming", "family function"));
         OCCASION_WORDS.put(Occasion.PARTY, List.of("party", "birthday", "club", "clubbing", "date", "date night",
-                "night out", "concert", "dinner"));
+                "night out", "concert", "dinner", "parties", "anniversary", "cocktail", "cocktails", "farewell",
+                "freshers", "new year", "prom", "celebration", "pub", "bar"));
         OCCASION_WORDS.put(Occasion.FORMAL, List.of("formal", "interview", "presentation", "conference", "ceremony",
-                "convocation", "client"));
+                "convocation", "client", "graduation", "seminar", "gala", "corporate", "job fair", "viva"));
         OCCASION_WORDS.put(Occasion.COLLEGE_OFFICE, List.of("college", "office", "work", "class", "classes",
-                "lecture", "meeting", "campus"));
+                "lecture", "meeting", "campus", "university", "school", "internship", "exam", "library", "workshop"));
         OCCASION_WORDS.put(Occasion.CASUAL, List.of("casual", "brunch", "movie", "shopping", "walk", "coffee",
-                "errands", "picnic", "hangout", "travel", "home", "lunch"));
+                "errands", "picnic", "hangout", "travel", "home", "lunch", "beach", "cafe", "mall", "park", "market",
+                "airport", "road trip", "day out", "sightseeing", "friends"));
 
         PRIORITY_WORDS.put(StylePriority.COMFORT, List.of("comfortable", "comfy", "relaxed", "easy", "cozy", "cosy"));
         PRIORITY_WORDS.put(StylePriority.WARMTH, List.of("warm", "cold", "chilly", "winter", "layers", "freezing",

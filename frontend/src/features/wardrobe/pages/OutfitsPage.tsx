@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Bookmark, Shirt, Shuffle, Sparkles } from 'lucide-react';
-import type { ClothingCategory, ClothingColour, Occasion, OutfitOption, OutfitOptionsRequest, StylePriority } from '@/api/contract';
+import type { ClothingCategory, ClothingColour, ClothingItem, Occasion, OutfitOption, OutfitOptionsRequest, StylePriority } from '@/api/contract';
 import { Button, ChipRow, EmptyState, ErrorState, FilterChip, LoadingState, SegmentedControl, SelectField, SkeletonCards, TextField, useToast } from '@/design-system';
 import { page } from '@/app/layout/page';
 import { useToday } from '@/app/hooks/useToday';
@@ -26,7 +26,7 @@ const MAX_SHUFFLE = 20;
 
 /**
  * S26 Outfit options (DESIGN §15.6, ADR 0032). The user types what they need; the controls below show what HOMI
- * understood and change it. The forecast of their city is part of every choice.
+ * understood and change it. The occasion decides first, then the forecast of their city and how fresh the clothes are.
  */
 export function OutfitsPage() {
   const today = useToday();
@@ -48,12 +48,13 @@ export function OutfitsPage() {
     setRequest({ occasion: understood.occasion, date: understood.date, priorities: understood.priorities, colour: understood.colour, ...patch });
   };
   const openAdd = (category: ClothingCategory | null) => setAdding({ open: true, category });
-  const ids = (o: OutfitOption) => o.items.map((i) => i.id);
+  const ids = (items: ClothingItem[]) => items.map((i) => i.id);
+  const keyOf = (o: OutfitOption) => ids(o.items).join('-');
   const onError = (e: Error) => toast.show({ message: errorMessage(e), tone: 'error' });
 
-  const onWear = (option: OutfitOption, occasion: Occasion) =>
+  const onWear = (items: ClothingItem[], occasion: Occasion) =>
     wear.mutate(
-      { clothingItemIds: ids(option), occasion },
+      { clothingItemIds: ids(items), occasion },
       {
         onSuccess: (r) => {
           // One toast at a time (DESIGN §7.19): R10's "Iron outfit" offer (J7 step 5) replaces the plain confirmation.
@@ -90,7 +91,13 @@ export function OutfitsPage() {
         <ErrorState title="Couldn't get outfit ideas" reason={errorMessage(query.error)} onRetry={() => void query.refetch()} />
       ) : (
         <>
+          <WeatherPanel city={data.city} weather={data.weather} date={understood.date} />
           <div className={styles.controls}>
+            {understood.occasionGuessed ? (
+              <p className="t-small" role="status" style={{ margin: 0 }}>
+                HOMI couldn't tell the occasion from your words, so these are for {OCCASION_LABELS[understood.occasion].toLowerCase()}. Pick the right one here.
+              </p>
+            ) : null}
             <SegmentedControl<Occasion> label="Occasion" value={understood.occasion} onChange={(occasion) => change({ occasion })} options={OCCASIONS.map((o) => ({ value: o, label: OCCASION_LABELS[o] }))} />
             <ChipRow label="What matters">
               {PRIORITIES.map((p) => (
@@ -117,7 +124,6 @@ export function OutfitsPage() {
               />
             </div>
           </div>
-          <WeatherPanel city={data.city} weather={data.weather} date={understood.date} />
 
           {data.options.length ? (
             <>
@@ -125,12 +131,12 @@ export function OutfitsPage() {
               <OutfitCarousel key={JSON.stringify(request)} label="Outfit ideas" live>
                 {data.options.map((o) => (
                   <OutfitOptionCard
-                    key={ids(o).join('-')}
+                    key={keyOf(o)}
                     option={o}
-                    actions={
+                    actions={(items) => (
                       <>
                         {understood.date === today ? (
-                          <Button variant="primary" write loading={wear.isPending && wear.variables?.clothingItemIds.join() === ids(o).join()} onClick={() => onWear(o, understood.occasion)}>
+                          <Button variant="primary" write loading={wear.isPending && wear.variables?.clothingItemIds.join() === ids(items).join()} onClick={() => onWear(items, understood.occasion)}>
                             Wear today
                           </Button>
                         ) : null}
@@ -138,12 +144,12 @@ export function OutfitsPage() {
                           variant="ghost"
                           icon={Bookmark}
                           write
-                          onClick={() => save.mutate({ clothingItemIds: ids(o), occasion: understood.occasion }, { onSuccess: () => toast.show({ message: 'Outfit saved', tone: 'success' }), onError })}
+                          onClick={() => save.mutate({ clothingItemIds: ids(items), occasion: understood.occasion }, { onSuccess: () => toast.show({ message: 'Outfit saved', tone: 'success' }), onError })}
                         >
                           Save
                         </Button>
                       </>
-                    }
+                    )}
                   />
                 ))}
               </OutfitCarousel>

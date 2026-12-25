@@ -14,7 +14,11 @@ The user can correct every tag. Correcting or saving an item clears `needsReview
 
 **Types.** `ClothingType` says what a piece is within its category, such as a crop top or earrings. The category still decides the outfit's structure, so the types add no new outfit rules. Kurta and kurti sets are a category of their own (`KURTA_SET`) that works like a dress. Shoes stay a category, not an accessory type, because every outfit needs them. An outfit can have up to 3 accessories of different kinds, so it has 2–7 pieces.
 
-**Outfit options.** `Stylist` (plain Java) scores each valid outfit on weather, colour, occasion, freshness and the user's request, and returns up to 3 varied options with pros and at least one con. When strict FR-WARD-04 outfits are fewer than 3, it tops up with recently worn clothes, then with outfits that borrow one piece from a related occasion; the cons say so. Typed requests are read with word lists (`StyleRequestParser`) and never leave the server.
+**Outfit options.** `Stylist` (plain Java) scores each valid outfit and returns up to 3 varied options with pros and at least one con. The occasion comes first: outfits made for it rank above those that only suit it, and those rank above outfits with a borrowed piece, whatever the other scores. Within each group, weather and freshness count most after the occasion (20 points each to its 40), then the user's wishes (15) and the colours (10). When strict FR-WARD-04 outfits are fewer than 3, it tops up with recently worn clothes, then with outfits that borrow one piece from a related occasion; the cons say so. Typed requests are read with word lists (`StyleRequestParser`) and never leave the server. When no occasion is recognised, the day's usual one is used and the answer says so (`occasionGuessed`).
+
+Wearing or saving accepts one top, bottom, dress, set or pair of shoes from a related occasion, so that every offered outfit can be worn.
+
+**Extras.** `OutfitExtras` lists, for each option, the layers and accessories that can be added: what the user owns that suits the occasion and colours, or an idea when they own none. Each is recommended, optional or not for today's weather. Adding one does not change the option's score.
 
 **Weather.** Open-Meteo, without a key. The city belongs to each user (`weather_cities`), not the household as API4 proposed: `PATCH /household` is Owner-only, and members of one home can be in different cities. Beyond the 14-day forecast, trips use the same dates of last year, marked `TYPICAL`.
 

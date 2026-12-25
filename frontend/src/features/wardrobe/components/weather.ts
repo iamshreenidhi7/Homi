@@ -15,3 +15,12 @@ export function weatherText(w: DayWeather): string {
     .filter(Boolean)
     .join(', ');
 }
+
+/** The numbers beside the "feels like" temperature in the weather panel. */
+export function weatherFacts(w: DayWeather): [term: string, value: string][] {
+  return [
+    ['Low and high', `${w.minC}° to ${w.maxC}°`],
+    ...(w.rainChance !== null ? [['Chance of rain', `${w.rainChance}%`] as [string, string]] : []),
+    ['Wind', `${w.windKph} km/h`],
+  ];
+}

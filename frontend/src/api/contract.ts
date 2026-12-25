@@ -197,6 +197,7 @@ export type City = S['City'];
 export type WeatherCity = S['WeatherCity'];
 export type DayWeather = S['DayWeather'];
 export type OutfitOption = S['OutfitOption'];
+export type OutfitExtra = S['OutfitExtra'];
 export type OutfitOptionsRequest = S['OutfitOptionsRequest'];
 export type OutfitOptionsResponse = S['OutfitOptionsResponse'];
 export type StyleAspect = S['OutfitAspect']['aspect'];

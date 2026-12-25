@@ -1922,13 +1922,25 @@ export interface components {
         };
         OutfitAspect: {
             /** @enum {string} */
-            aspect: "WEATHER" | "COLOUR" | "OCCASION" | "FRESHNESS" | "REQUEST";
+            aspect: "OCCASION" | "WEATHER" | "FRESHNESS" | "REQUEST" | "COLOUR";
             /** Format: int32 */
             score: number;
+        };
+        OutfitExtra: {
+            /** @enum {string} */
+            category: "TOP" | "BOTTOM" | "DRESS" | "KURTA_SET" | "OUTERWEAR" | "FOOTWEAR" | "ACCESSORY";
+            /** @enum {string|null} */
+            clothingType: "CASUAL_TEE" | "CROP_TOP" | "FITTED_TOP" | "SHORT_KURTI" | "LONG_KURTI" | "KURTA" | "OTHER_TOP" | "JACKET" | "BLAZER" | "PULLOVER" | "SWEATER_HOODIE" | "COAT" | "EARRINGS" | "BRACELET" | "RING" | "NECKLACE" | "OTHER_JEWELLERY" | "BAG" | "SCARF" | "CAP" | "GLOVES" | "OTHER_ACCESSORY" | null;
+            /** @enum {string} */
+            fit: "RECOMMENDED" | "OPTIONAL" | "NOT_TODAY";
+            idea: string | null;
+            items: components["schemas"]["ClothingItem"][];
+            reason: string;
         };
         OutfitOption: {
             aspects: components["schemas"]["OutfitAspect"][];
             cons: string[];
+            extras: components["schemas"]["OutfitExtra"][];
             items: components["schemas"]["ClothingItem"][];
             pros: string[];
             /** Format: int32 */
@@ -2512,6 +2524,7 @@ export interface components {
             date: string;
             /** @enum {string} */
             occasion: "COLLEGE_OFFICE" | "CASUAL" | "PARTY" | "FORMAL" | "ETHNIC_FESTIVE" | "GYM";
+            occasionGuessed: boolean;
             priorities: ("COMFORT" | "WARMTH" | "KEEP_COOL" | "RAIN_PROOF" | "SMART" | "STAND_OUT")[];
         };
         UnreadCount: {

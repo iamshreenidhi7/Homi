@@ -40,6 +40,16 @@ class StyleRequestParserTest {
     }
 
     @Test
+    void knowsManyNamesForAnOccasion() {
+        assertThat(parse("cousin's haldi").occasion()).contains(Occasion.ETHNIC_FESTIVE);
+        assertThat(parse("college farewell").occasion()).contains(Occasion.PARTY);
+        assertThat(parse("graduation day").occasion()).contains(Occasion.FORMAL);
+        assertThat(parse("exam at the university").occasion()).contains(Occasion.COLLEGE_OFFICE);
+        assertThat(parse("beach with friends").occasion()).contains(Occasion.CASUAL);
+        assertThat(parse("badminton").occasion()).contains(Occasion.GYM);
+    }
+
+    @Test
     void understandsNothingFromNothing() {
         assertThat(parse(null).occasion()).isEmpty();
         assertThat(parse("  ").date()).isEmpty();

@@ -286,7 +286,7 @@ export const miscHandlers = [
     const user = requireUser(request);
     const b = await body<{ clothingItemIds: string[]; occasion: Occasion }>(request);
     const items = b.clothingItemIds.map((id) => db.clothes.find((c) => c.id === id && c.userId === user.id));
-    if (items.some((i) => !i) || items.length < 1 || items.length > 5) return problem(400, 'VALIDATION_FAILED');
+    if (items.some((i) => !i) || items.length < 1 || items.length > 7) return problem(400, 'VALIDATION_FAILED');
     const restore = snapshot(['clothes', 'outfits']);
     const t = today();
     items.forEach((i) => {
