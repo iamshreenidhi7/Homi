@@ -141,7 +141,8 @@ These value lists are reused by several tables. Every check constraint that uses
 | intelligence | `action_batches`, `action_batch_changes`, `rule_executions` | 3 |
 | notifications | `notifications`, `push_subscriptions` | 2 |
 | common | `idempotency_keys` | 1 |
-| **Total** | | **35** |
+| voice | `voice_auth_codes`, `voice_links`, `voice_access_tokens` | 3 |
+| **Total** | | **38** |
 
 \* Created only if PRD D3 (password reset) = A.
 
@@ -334,7 +335,7 @@ One table holds top-level tasks and their steps (a step is a task with a `parent
 | `priority` | text | ✓ | `MEDIUM` | `priority` enum |
 | `status` | text | ✓ | `PENDING` | `PENDING`, `DONE`, `SKIPPED` (`SKIPPED` = an older missed occurrence replaced by a newer one, FR-TASK-04) |
 | `completed_at` | timestamptz | | null | Required when `status = DONE`, null otherwise |
-| `reminder_offset_minutes` | smallint | | null | One of 5, 15, 30, 60; null = no reminder. Only allowed when `due_time` is set |
+| `reminder_offset_minutes` | smallint | | null | One of 0 (at the due time), 5, 15, 30, 60; null = no reminder. Only allowed when `due_time` is set |
 | `remind_at` | timestamptz | | null | **Derived** instant = due date + time − offset, in the household timezone. Recomputed by the application whenever those inputs change. Exists so one indexed query can find due reminders across all households |
 | `reminder_sent_at` | timestamptz | | null | Set when the reminder notification is created |
 | `recurrence_type` | text | ✓ | `NONE` | `recurrence_type` enum |
@@ -829,6 +830,45 @@ Supports the `Idempotency-Key` header (ARCHITECTURE.md §10.3).
 | `response_body` | jsonb | | null | The original response, returned on replay |
 | `created_at` | timestamptz | ✓ | `now()` | Kept 24 hours |
 
+### 4.13 voice (ADR 0035)
+
+Alexa account linking. Codes and tokens are random 256-bit values; only their SHA-256 hashes are stored.
+
+#### `voice_auth_codes`
+
+| Column | Type | NN | Default | Constraints / notes |
+|---|---|:-:|---|---|
+| `id` | uuid | ✓ | — | PK |
+| `user_id` | uuid | ✓ | — | FK → `users.id`, **Delete: cascade** |
+| `code_hash` | text | ✓ | — | Unique |
+| `redirect_uri` | text | ✓ | — | The code is only valid for this address |
+| `expires_at` | timestamptz | ✓ | — | 5 minutes after creation |
+| `used_at` | timestamptz | | null | A code works once |
+| `created_at` | timestamptz | ✓ | `now()` | |
+
+#### `voice_links`
+
+One row per linked Alexa account. A user can link more than one. Deleting the row unlinks it.
+
+| Column | Type | NN | Default | Constraints / notes |
+|---|---|:-:|---|---|
+| `id` | uuid | ✓ | — | PK |
+| `user_id` | uuid | ✓ | — | FK → `users.id`, **Delete: cascade** |
+| `refresh_token_hash` | text | ✓ | — | Unique. Valid until the row is deleted |
+| `created_at` | timestamptz | ✓ | `now()` | |
+
+#### `voice_access_tokens`
+
+| Column | Type | NN | Default | Constraints / notes |
+|---|---|:-:|---|---|
+| `id` | uuid | ✓ | — | PK |
+| `link_id` | uuid | ✓ | — | FK → `voice_links.id`, **Delete: cascade** |
+| `token_hash` | text | ✓ | — | Unique |
+| `expires_at` | timestamptz | ✓ | — | 1 hour after creation |
+| `created_at` | timestamptz | ✓ | `now()` | |
+
+Foreign keys and `expires_at` (used by the cleanup) are indexed.
+
 ---
 
 ## 5. Relationships and Delete Behaviour
@@ -838,7 +878,7 @@ Supports the `Idempotency-Key` header (ARCHITECTURE.md §10.3).
 | When this is deleted | What happens | Why |
 |---|---|---|
 | **Household** | **Everything** with its `household_id` is deleted by cascade: members, tasks, chores, pantry, custom ingredients and recipes, meal plans, shopping, wardrobe, devices, notifications, logs | DR-04, FR-HH-06 |
-| **User** | Deleted: membership, personal tasks, wardrobe, favourites, notifications, push subscriptions, refresh/reset tokens, idempotency keys. Set to null: every `*_by_user_id` / `user_id` attribution on shared household data | DR-03 ("Former member") |
+| **User** | Deleted: membership, personal tasks, wardrobe, favourites, notifications, push subscriptions, refresh/reset tokens, idempotency keys, voice links. Set to null: every `*_by_user_id` / `user_id` attribution on shared household data | DR-03 ("Former member") |
 | **Member removed from household** (membership deleted, user remains) | `assignee_user_id` on chores and occurrences set to null by the composite FK. The user's personal tasks and wardrobe in that household are deleted by the application in the same transaction | A removed member loses access immediately (US-05). Personal data has no meaning in a household they left |
 | **Chore** | Occurrences cascade | — |
 | **Task** | Steps cascade | — |
@@ -993,7 +1033,7 @@ Every row belongs to exactly one of these scopes:
 |---|---|---|---|
 | **System** | `ingredients` (household null), `recipes` (household null), `recipe_ingredients` of system recipes, `task_templates` | All authenticated users (read only) | `household_id IS NULL` |
 | **Household (shared)** | `households`, `household_members`, `household_pantry_staples`, `chores`, `chore_occurrences`, custom `ingredients`, `pantry_items`, `pantry_batches`, `pantry_log`, custom `recipes`, `meal_plans`, `shopping_items`, `shopping_item_sources`, `devices`, `device_schedules`, `device_state_log`, `action_batches`, `action_batch_changes`, `rule_executions` | All members of that household | `household_id = :currentHouseholdId` |
-| **User (private)** | `users` (own row), `tasks`, `favourite_recipes`, `clothing_items`, `outfits`, `outfit_items`, `outfit_wears`, `weather_cities`, `trips`, `notifications`, `push_subscriptions`, `refresh_tokens`, `password_reset_tokens`, `idempotency_keys` | Only that user | `user_id = :currentUserId` (and `household_id = :currentHouseholdId` where the column exists) |
+| **User (private)** | `users` (own row), `tasks`, `favourite_recipes`, `clothing_items`, `outfits`, `outfit_items`, `outfit_wears`, `weather_cities`, `trips`, `notifications`, `push_subscriptions`, `refresh_tokens`, `voice_links`, `password_reset_tokens`, `idempotency_keys` | Only that user | `user_id = :currentUserId` (and `household_id = :currentHouseholdId` where the column exists) |
 
 `:currentHouseholdId` and `:currentUserId` always come from the server-side `HouseholdContext` (ARCHITECTURE.md §9.4), never from the request.
 
@@ -1051,7 +1091,7 @@ Least-privilege roles are used even without RLS.
 |---|---|---|
 | `homi_owner` | Flyway migrations only | Owns the schema; DDL |
 | `homi_app` | The running application | `SELECT`, `INSERT`, `UPDATE`, `DELETE` on application tables; no DDL, no `TRUNCATE`, no access to other databases |
-| `homi_readonly` | Team members debugging the demo/prod database | `SELECT` only, and **no access** to `users.password_hash`, `refresh_tokens`, `password_reset_tokens`, `push_subscriptions` (revoked at column/table level) |
+| `homi_readonly` | Team members debugging the demo/prod database | `SELECT` only, and **no access** to `users.password_hash`, `refresh_tokens`, `password_reset_tokens`, `push_subscriptions`, `voice_*` (revoked at column/table level) |
 
 **[ARCH UPDATE]** Flyway must connect as `homi_owner` while the application connects as `homi_app`. Add `DB_MIGRATION_USERNAME` and `DB_MIGRATION_PASSWORD` to ARCHITECTURE.md §13.3. If the hosting provider allows only one database user on its free tier, use that single user and record the limitation.
 
@@ -1063,7 +1103,7 @@ Least-privilege roles are used even without RLS.
 
 | Class | Data | Where |
 |---|---|---|
-| **Secret** (never readable, even by the team) | Passwords; refresh tokens; password reset tokens | Only hashes stored: `users.password_hash` (bcrypt), `refresh_tokens.token_hash` and `password_reset_tokens.token_hash` (SHA-256) |
+| **Secret** (never readable, even by the team) | Passwords; refresh tokens; password reset tokens; voice codes and tokens | Only hashes stored: `users.password_hash` (bcrypt), `refresh_tokens.token_hash` and `password_reset_tokens.token_hash` (SHA-256) |
 | **Confidential** (credential-like) | FCM device tokens | `push_subscriptions.fcm_token`. Anyone with a token could push to that browser, so it is excluded from read-only access and logs |
 | **Personal data** | Name, email; household membership; clothing photos | `users`, `household_members`, Cloudinary (URLs in `clothing_items`) |
 | **Household data** | Tasks, chores, pantry, recipes, shopping, devices | Respective tables. Not sensitive categories, but private to the household |
@@ -1170,6 +1210,7 @@ Implemented by the daily cleanup job (ARCHITECTURE.md §4.5), in batches of at m
 | `outfit_wears` | Delete when older than 90 days | ADR 0005 (only `last_worn_on` is needed for suggestions) |
 | `refresh_tokens` | Delete when expired or revoked more than 7 days ago | Security hygiene |
 | `password_reset_tokens` | Delete when expired or used more than 1 day ago | Security hygiene |
+| `voice_auth_codes`, `voice_access_tokens` | Delete when expired more than 1 day ago | Security hygiene |
 | `idempotency_keys` | Delete when older than 24 hours | ARCHITECTURE.md §10.3 |
 | `pantry_items` out of stock | **Not deleted.** Hidden in the UI after 7 days (FR-PAN-06) | FR-PAN-06 |
 | `push_subscriptions` | Delete when FCM reports the token invalid, or unused for 90 days | Hygiene |

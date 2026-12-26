@@ -44,6 +44,11 @@ services:
       DB_MIGRATION_USERNAME: homi_owner
       DB_MIGRATION_PASSWORD: ${DB_MIGRATION_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      # Alexa skill (ADR 0035): off until all four are set
+      ALEXA_SKILL_ID: ${ALEXA_SKILL_ID:-}
+      ALEXA_CLIENT_ID: ${ALEXA_CLIENT_ID:-}
+      ALEXA_CLIENT_SECRET: ${ALEXA_CLIENT_SECRET:-}
+      ALEXA_REDIRECT_URIS: ${ALEXA_REDIRECT_URIS:-}
       # AI recipe ideas and clothing photo tagging (ADR 0032): off until a key is set
       AI_ENABLED: ${AI_ENABLED:-false}
       AI_API_KEY: ${AI_API_KEY:-}

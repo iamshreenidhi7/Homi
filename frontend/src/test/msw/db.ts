@@ -244,6 +244,8 @@ export interface MockDb {
   notifications: NotificationRec[];
   notificationSettings: Record<string, Record<string, boolean>>;
   pushTokens: Record<string, string>;
+  /** User ID → when they linked Alexa. */
+  alexaLinks: Record<string, string>;
 }
 
 /** Tags the API adds when a garment is typed in by hand. */
@@ -516,6 +518,7 @@ function buildSeed(): MockDb {
     notifications,
     notificationSettings: {},
     pushTokens: {},
+    alexaLinks: {},
   };
 }
 
@@ -532,7 +535,8 @@ function loadDb(): MockDb {
   if (canPersist()) {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) return JSON.parse(raw) as MockDb;
+      // Saved by an older version of the mock: tables added since then start empty.
+      if (raw) return { ...buildSeed(), ...(JSON.parse(raw) as Partial<MockDb>) };
     } catch {
       // Corrupt mock state: rebuild.
     }

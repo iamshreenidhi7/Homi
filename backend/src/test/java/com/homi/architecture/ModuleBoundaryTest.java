@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 class ModuleBoundaryTest {
 
     private static final List<String> MODULES = List.of("accounts", "household", "tasks", "homecare", "pantry",
-            "recipes", "shopping", "wardrobe", "devices", "intelligence", "notifications");
+            "recipes", "shopping", "wardrobe", "devices", "intelligence", "notifications", "voice");
 
     private static JavaClasses classes;
 

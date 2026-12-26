@@ -25,7 +25,7 @@ final class TaskRules {
             errors.add(new FieldError("dueTime", "MUST_MATCH", "A due time needs a due date."));
         }
         if (reminderOffset != null && !TaskSchedule.REMINDER_OFFSETS.contains(reminderOffset)) {
-            errors.add(new FieldError("reminderOffsetMinutes", "INVALID_VALUE", "Choose 5, 15, 30 or 60 minutes."));
+            errors.add(new FieldError("reminderOffsetMinutes", "INVALID_VALUE", "Choose 0, 5, 15, 30 or 60 minutes."));
         } else if (reminderOffset != null && dueTime == null) {
             errors.add(new FieldError("reminderOffsetMinutes", "MUST_MATCH", "A reminder needs a due time."));
         }

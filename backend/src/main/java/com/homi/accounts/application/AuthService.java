@@ -6,6 +6,7 @@ import com.homi.accounts.domain.PasswordRules;
 import com.homi.accounts.domain.RefreshToken;
 import com.homi.accounts.domain.RefreshTokenValues;
 import com.homi.accounts.domain.User;
+import com.homi.accounts.domain.events.PasswordChanged;
 import com.homi.accounts.persistence.RefreshTokenRepository;
 import com.homi.accounts.persistence.UserRepository;
 import com.homi.common.error.AccountLockedException;
@@ -25,6 +26,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,7 @@ public class AuthService {
     private final MeService meService;
     private final RateLimiter rateLimiter;
     private final Duration refreshTokenTtl;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
     private final byte[] successorKey;
     /** Compared against when the email is unknown, so both failure paths take similar time (ARCHITECTURE.md §9.2). */
@@ -53,7 +56,7 @@ public class AuthService {
 
     AuthService(UserRepository users, RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
                 JwtService jwtService, MeService meService, RateLimiter rateLimiter,
-                SecurityProperties properties, Clock clock) {
+                SecurityProperties properties, ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
@@ -61,6 +64,7 @@ public class AuthService {
         this.meService = meService;
         this.rateLimiter = rateLimiter;
         this.refreshTokenTtl = properties.refreshTokenTtl();
+        this.events = events;
         this.clock = clock;
         this.successorKey = Base64.getDecoder().decode(properties.jwtSecret().trim());
         this.unknownUserHash = passwordEncoder.encode(RefreshTokenValues.newValue());
@@ -187,6 +191,7 @@ public class AuthService {
         } else {
             refreshTokens.revokeAllForUser(user.getId(), now);
         }
+        events.publishEvent(new PasswordChanged(user.getId()));
         log.info("Password changed for user {}", user.getId());
     }
 

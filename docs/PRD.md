@@ -129,7 +129,7 @@ HOMI is one application in which household modules share data and react to each 
 | Feature | Why it is deferred |
 |---|---|
 | Natural-language pantry input ("I bought 2 milk packets and 500g paneer") | Needs an AI API. Planned as the first post-MVP feature. **[DECISION NEEDED: D7]** |
-| Alexa custom skill ("Alexa, ask HOMI what I need to do today") | **On hold by product decision.** The backend will expose the APIs it needs so it can be added later without rework. |
+| Alexa custom skill ("Alexa, ask HOMI what I need to do today") | Proposed in ADR 0035 (reminders, shopping list, today's tasks); on hold until the team approves it. |
 | Google Home integration | Depends on the voice decision |
 | Household Learning (detecting routine patterns) | Needs weeks of usage data to be useful |
 | Chore rotation between members | Nice to have; manual assignment covers the need |
@@ -293,7 +293,7 @@ Every story is considered done only when its acceptance criteria (AC) pass.
 | US-12 | As a user, I want to mark a task as done or undo that. | P0 | The task moves to Completed; undo restores it. |
 | US-13 | As a user, I want tasks with steps that must happen in order (e.g. laundry). | P0 | A step cannot be completed before the previous step; the parent completes when all steps are complete. |
 | US-14 | As a user, I want to add tasks from templates (Laundry, Morning Routine, Evening Routine, Charge Devices). | P1 | Template creates the parent task and its steps in one action. |
-| US-15 | As a user, I want reminders before a task is due. | P0 | Default 15 minutes before; user can choose none, 5, 15, 30 or 60 minutes. |
+| US-15 | As a user, I want reminders before a task is due. | P0 | Default 15 minutes before; user can choose none, at the time, 5, 15, 30 or 60 minutes (ADR 0035). |
 | US-16 | As a user, I want HOMI to suggest a new time for a missed task. | P1 | The options from J8 are shown. |
 
 ### 8.3 HomeCare
@@ -701,7 +701,7 @@ These are logical data entities, not a final schema. The development team design
 | **Weather API** (e.g. Open-Meteo, no API key) | Weather-aware outfits and trips | Optional | ADR 0032 |
 | **Email service** (e.g. SMTP or a transactional email provider) | Password reset | Optional | Decided: included (D3, ADR 0012) |
 | **AI / LLM API** | Natural-language pantry input | ❌ Later | **[DECISION NEEDED: D7]**. Must never be required for a core flow. |
-| **Amazon Alexa Skills Kit** | Voice access to HOMI | ❌ On hold | The backend should expose clean endpoints for today's tasks, What's Next? and pantry status so a skill can be added later. |
+| **Amazon Alexa Skills Kit** | Voice access to HOMI | Proposed (ADR 0035) | The backend should expose clean endpoints for today's tasks, What's Next? and pantry status so a skill can be added later. |
 | **Google Home** | Voice / device integration | ❌ Out | Depends on the voice decision. |
 | **Real smart devices** | Appliance control | ❌ Out | Simulated only (M9). |
 

@@ -13,9 +13,10 @@ import java.util.Set;
 /** Pure time rules for tasks: reminder instants, overdue state and smart rescheduling. */
 public final class TaskSchedule {
 
-    /** US-15: allowed reminder offsets; 15 is the default when a due time is set. */
-    public static final Set<Integer> REMINDER_OFFSETS = Set.of(5, 15, 30, 60);
+    /** US-15: allowed reminder offsets, 0 being at the due time; 15 is the default when a due time is set. */
+    public static final Set<Integer> REMINDER_OFFSETS = Set.of(0, 5, 15, 30, 60);
     public static final int DEFAULT_REMINDER_OFFSET = 15;
+    public static final int AT_DUE_TIME = 0;
     /** FR-INT-05: "Later today" uses 30-minute slots and none at or after 22:00. */
     static final Duration SLOT = Duration.ofMinutes(30);
     static final LocalTime LAST_SLOT_END = LocalTime.of(22, 0);

@@ -231,3 +231,6 @@ export type RuleSetting = S['RuleSetting'];
 /** `body` and `targetPath` may be null (a notification with nowhere to go). */
 export type AppNotification = S['Notification'];
 export type NotificationSettings = S['NotificationSettings'];
+export type AlexaStatus = S['AlexaStatus'];
+export type AlexaAuthorization = S['AlexaAuthorization'];
+export type AuthorizeAlexaRequest = S['AuthorizeAlexaRequest'];

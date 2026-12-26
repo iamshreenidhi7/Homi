@@ -65,6 +65,13 @@ homi:
     secure-cookie: true
     # Header the host sets with the real client IP; empty = use the socket address (API.md §12.1).
     trusted-proxy-header: ${TRUSTED_PROXY_HEADER:}
+  alexa:
+    # Alexa skill (ADR 0035). Off until all four are set. The client ID and secret are made up by us and
+    # entered in the Alexa console; the redirect URIs are listed there (comma-separated here).
+    skill-id: ${ALEXA_SKILL_ID:}
+    client-id: ${ALEXA_CLIENT_ID:}
+    client-secret: ${ALEXA_CLIENT_SECRET:}
+    redirect-uris: ${ALEXA_REDIRECT_URIS:}
   push:
     # Firebase service-account JSON (secret, API.md §13.1). Empty = pushes are logged, not sent.
     firebase-credentials-json: ${FIREBASE_CREDENTIALS_JSON:}

@@ -179,6 +179,7 @@ Each module owns its tables, entities, business rules and API. Modules map direc
 | `devices` | M9 | Simulated devices, schedules, state log |
 | `intelligence` | M7 | Rule engine, rule settings, rule execution log, action batches (undo), What's Next, Morning Briefing, rescheduling suggestions |
 | `notifications` | M8 | Notifications, push subscriptions, notification preferences, FCM sending |
+| `voice` | ADR 0035 | Alexa skill endpoint, account linking |
 | `common` | — | Security, error handling, time and clock, IDs, request context, base configuration. **No business logic.** |
 
 ### 4.2 Layers inside each module
@@ -767,9 +768,9 @@ This is the resource map. Exact request and response shapes are defined in the O
 
 All paths above are under `/api/v1`.
 
-### 10.7 Future voice integration (Alexa on hold)
+### 10.7 Voice (Alexa, ADR 0035)
 
-`GET /whats-next`, `GET /tasks?date=today` and the pantry low-stock query are designed so a future voice adapter can reuse them directly. When voice is approved, it will be a new `voice` module with its own endpoint that verifies Alexa's request signatures and calls these services. **No MVP work is required now.**
+The `voice` module has its own endpoint for the Alexa skill. It verifies Amazon's signature, finds the user through account linking and calls the public interfaces of `tasks`, `shopping` and `pantry`. Its tokens are separate from HOMI's sessions and are accepted only there (API.md §8.13, §11.3).
 
 ---
 
@@ -1061,7 +1062,7 @@ End-to-end tests run on pull requests to `main` that touch more than one module,
 
 ### 18.1 What the MVP includes
 
-Everything in Sections 1–16: one container, one database, in-process events and scheduler, in-memory rate limiting and weather cache, AI only for optional recipe ideas, no voice.
+Everything in Sections 1–16: one container, one database, in-process events and scheduler, in-memory rate limiting and weather cache, AI only for optional recipe ideas, optional Alexa voice commands (ADR 0035).
 
 ### 18.2 What changes when HOMI grows
 
@@ -1074,7 +1075,7 @@ Each item below is **out of scope for the MVP**. It has a clear trigger, so the 
 | **Slow dashboard or ranking queries** | p95 latency > 500 ms (NFR-PERF-01) | First add indexes and query tuning; then cache recipe data and ingredient catalogue in memory; only then consider Redis |
 | **Database load** | Database CPU consistently high | Larger instance; read replica for heavy read endpoints |
 | **Real-time updates between members** | User feedback that refresh-on-focus is not enough | Server-Sent Events for "household changed" signals (simpler than WebSockets) |
-| **Voice (Alexa, Google Home)** | Product approval | New `voice` module using existing query services (Section 10.7) |
+| **More voice (Google Home, more commands)** | Product approval | Another adapter in the `voice` module (Section 10.7) |
 | **Natural-language input** | PRD D7 approved | `PantryTextParser` adapter (Section 12.2) |
 | **Real smart-device control** | Product approval and suitable device APIs | Replace the simulated device adapter with provider adapters behind a `DeviceController` port; add per-provider OAuth |
 | **Native mobile apps** | Product approval | The REST API is already client-agnostic; add mobile push via the same FCM project |

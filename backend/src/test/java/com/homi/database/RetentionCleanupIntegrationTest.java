@@ -2,6 +2,7 @@ package com.homi.database;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -56,6 +57,32 @@ class RetentionCleanupIntegrationTest extends PostgresIntegrationTest {
         assertThat(exists("notifications", old)).isFalse();
         assertThat(exists("notifications", recent)).isTrue();
         assertThat(deleted.get("notifications")).isGreaterThanOrEqualTo(1);
+    }
+
+    @Test
+    void deletesExpiredVoiceCodesAndTokensButKeepsTheLink_ADR_0035() {
+        UUID link = UUID.randomUUID();
+        jdbc.sql("INSERT INTO voice_links (id, user_id, refresh_token_hash) VALUES (?, ?, ?)")
+                .params(link, user, link.toString()).update();
+        UUID oldToken = voiceSecret("voice_access_tokens", "link_id, token_hash", link, NOW.minus(Duration.ofDays(2)));
+        UUID validToken = voiceSecret("voice_access_tokens", "link_id, token_hash", link, NOW.plusSeconds(60));
+        UUID oldCode = voiceSecret("voice_auth_codes", "redirect_uri, user_id, code_hash", user,
+                NOW.minus(Duration.ofDays(2)));
+
+        cleanup.run(NOW);
+
+        assertThat(exists("voice_access_tokens", oldToken)).isFalse();
+        assertThat(exists("voice_access_tokens", validToken)).isTrue();
+        assertThat(exists("voice_auth_codes", oldCode)).isFalse();
+        assertThat(exists("voice_links", link)).isTrue();
+    }
+
+    private UUID voiceSecret(String table, String columns, UUID owner, Instant expiresAt) {
+        UUID id = UUID.randomUUID();
+        String redirect = columns.startsWith("redirect_uri") ? "'https://example.com', " : "";
+        jdbc.sql("INSERT INTO " + table + " (id, " + columns + ", expires_at) VALUES (?, " + redirect + "?, ?, ?)")
+                .params(id, owner, id.toString(), OffsetDateTime.ofInstant(expiresAt, ZoneOffset.UTC)).update();
+        return id;
     }
 
     @Test

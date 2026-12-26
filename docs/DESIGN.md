@@ -644,7 +644,7 @@ A plain list container of links with icons: Wardrobe, Smart Home, Notifications,
 | Task title | Autofocus (desktop); submitting with Enter saves when it's the only filled field |
 | Due date / time | Quick-pick chips first ("Today", "Tomorrow", "Tonight 8 PM"), full picker second |
 | Recurrence | Segmented control: Never · Daily · Weekly · Monthly · Custom. Weekly shows weekday chips; Custom shows "Every [N] days" |
-| Reminder | Chips: None · 5 · 15 · 30 · 60 min before (default 15) |
+| Reminder | Chips: None · At the time · 5 · 15 · 30 · 60 min before (default 15) |
 | Ingredient name | Autocomplete from catalogue (Section 7.5); choosing one fills unit, category and threshold defaults |
 | Quantity + unit | Number field + unit select side by side; unit defaults to the ingredient's canonical unit |
 | Expiry date | Quick chips: "No expiry", "+3 days", "+1 week", "+1 month", "Pick date" |
@@ -1078,6 +1078,7 @@ Rules: the briefing and Kitchen are hidden when they have nothing to show; the o
 
 - Single-column list of sections: Profile, Password, Food preferences, Morning briefing time, Notifications (one toggle per type), and Owner-only sections: Pantry staples (input chips), Automation rules (one toggle per rule with a one-line plain description of what it does).
 - Toggles save instantly (Section 9.4).
+- **Alexa** (ADR 0035): says whether Alexa is linked and since when, with "Unlink" and a confirmation. Linking starts in the Alexa app, which opens `/link-alexa`: the login card layout with who is signed in, what Alexa will be able to do, "Link Alexa" and "Cancel".
 - **Delete account** (ADR 0013) is the last section: a danger ghost button and a confirmation that asks for the password and says what is deleted. An Owner with other members sees "Go to Household" instead, because ownership must be transferred first. S4 has the same button for people without a household.
 - If push permission is blocked, an info banner appears at the top of the Notifications section (PRD Section 13.3).
 

@@ -98,12 +98,23 @@ class TaskModuleInterfaces implements TaskQueryService, TaskCommandService {
     @Override
     @Transactional
     public UUID createRuleTask(RuleTask request) {
+        return createOnce(request, TaskSource.RULE);
+    }
+
+    @Override
+    @Transactional
+    public UUID createReminderTask(ReminderTask request) {
+        return createOnce(new RuleTask(request.householdId(), request.userId(), request.sourceKey(), request.title(),
+                request.dueDate(), request.dueTime(), TaskSchedule.AT_DUE_TIME, null), TaskSource.MANUAL);
+    }
+
+    private UUID createOnce(RuleTask request, TaskSource source) {
         Optional<Task> existing = tasks.findBySourceKey(request.sourceKey());
         if (existing.isPresent()) {
             return existing.get().getId();
         }
         TaskRules.validate(request.dueDate(), request.dueTime(), request.reminderOffsetMinutes(), Recurrence.NONE, 0);
-        Task task = Task.topLevel(request.householdId(), request.userId(), request.title(), TaskSource.RULE);
+        Task task = Task.topLevel(request.householdId(), request.userId(), request.title(), source);
         task.schedule(request.dueDate(), request.dueTime(), request.reminderOffsetMinutes(),
                 householdTime.zone(request.householdId()));
         task.linkToRule(request.sourceKey(), request.mealPlanId());

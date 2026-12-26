@@ -24,6 +24,7 @@ import { useAuth, useMe } from '@/app/providers/AuthProvider';
 import { PasswordRules, passwordValid } from '@/features/auth';
 import { useHousehold, useRules, useStaples, useUpdateHousehold, useUpdateRules, useUpdateStaples } from '@/features/household';
 import { IngredientPicker } from '@/features/pantry';
+import { AlexaControls } from '@/features/voice';
 import { isApiError } from '@/lib/errors/ApiError';
 import { errorMessage } from '@/lib/errors/messages';
 import { CUISINE_LABELS, DIET_LONG_LABELS, NOTIFICATION_TYPE_LABELS } from '@/lib/format/labels';
@@ -47,6 +48,7 @@ export function SettingsPage() {
         <FoodSection editable={isOwner} />
         <BriefingSection />
         <NotificationsSection />
+        <AlexaSection />
         {isOwner ? <StaplesSection /> : null}
         {isOwner ? <RulesSection /> : null}
         <DeleteAccountSection />
@@ -336,6 +338,14 @@ function NotificationsSection() {
           ))}
         </div>
       )}
+    </Section>
+  );
+}
+
+function AlexaSection() {
+  return (
+    <Section id="alexa-h" title="Alexa" description="Add reminders and shopping, and hear today's tasks, by voice.">
+      <AlexaControls />
     </Section>
   );
 }

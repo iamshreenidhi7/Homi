@@ -5,6 +5,7 @@ import com.homi.accounts.domain.LoginLockout;
 import com.homi.accounts.domain.PasswordResetToken;
 import com.homi.accounts.domain.RefreshTokenValues;
 import com.homi.accounts.domain.User;
+import com.homi.accounts.domain.events.PasswordChanged;
 import com.homi.accounts.persistence.PasswordResetTokenRepository;
 import com.homi.accounts.persistence.RefreshTokenRepository;
 import com.homi.accounts.persistence.UserRepository;
@@ -17,6 +18,7 @@ import java.time.Instant;
 import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -35,17 +37,20 @@ public class PasswordResetService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordResetMailer mailer;
     private final RateLimiter rateLimiter;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     PasswordResetService(UserRepository users, PasswordResetTokenRepository resetTokens,
                          RefreshTokenRepository refreshTokens, PasswordEncoder passwordEncoder,
-                         PasswordResetMailer mailer, RateLimiter rateLimiter, Clock clock) {
+                         PasswordResetMailer mailer, RateLimiter rateLimiter,
+                         ApplicationEventPublisher events, Clock clock) {
         this.users = users;
         this.resetTokens = resetTokens;
         this.refreshTokens = refreshTokens;
         this.passwordEncoder = passwordEncoder;
         this.mailer = mailer;
         this.rateLimiter = rateLimiter;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -82,6 +87,7 @@ public class PasswordResetService {
         user.applyLockoutState(LoginLockout.cleared());
         resetTokens.markAllUsed(user.getId(), now);
         refreshTokens.revokeAllForUser(user.getId(), now);
+        events.publishEvent(new PasswordChanged(user.getId()));
         log.info("Password reset for user {}", user.getId());
     }
 }

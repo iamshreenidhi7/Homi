@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Transactional
 class SchemaIntegrationTest extends PostgresIntegrationTest {
 
-    private static final int TABLE_COUNT = 35;
+    private static final int TABLE_COUNT = 38;
 
     @Autowired
     private JdbcTemplate jdbc;

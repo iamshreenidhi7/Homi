@@ -43,6 +43,7 @@ const DeviceDetailPage = lazyPage(() => import('@/features/devices/pages/DeviceD
 const NotificationsPage = lazyPage(() => import('@/features/notifications/pages/NotificationsPage'), 'NotificationsPage');
 const HouseholdPage = lazyPage(() => import('@/features/household/pages/HouseholdPage'), 'HouseholdPage');
 const SettingsPage = lazyPage(() => import('@/features/settings/pages/SettingsPage'), 'SettingsPage');
+const LinkAlexaPage = lazyPage(() => import('@/features/voice/pages/LinkAlexaPage'), 'LinkAlexaPage');
 const MorePage = lazyPage(() => import('./shell/MorePage'), 'MorePage');
 
 function Root() {
@@ -72,6 +73,8 @@ export const router = createBrowserRouter([
       // Open to everyone: a reset link must also work in a browser that is still signed in.
       { path: '/forgot-password', element: <Standalone><ForgotPasswordPage /></Standalone> },
       { path: '/reset-password', element: <Standalone><ResetPasswordPage /></Standalone> },
+      // Opened by the Alexa app for account linking (ADR 0035); login returns here.
+      { path: '/link-alexa', element: <RequireAuth><RequireHousehold><Standalone><LinkAlexaPage /></Standalone></RequireHousehold></RequireAuth> },
       {
         path: '/onboarding/household',
         element: (

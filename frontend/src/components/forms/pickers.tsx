@@ -67,6 +67,7 @@ export function TimeField({ value, onChange, error, label = 'Time', optional = t
 // ---------- Reminder (DESIGN §9.2) ----------
 const REMINDER_OPTIONS: { value: number | null; label: string }[] = [
   { value: null, label: 'None' },
+  { value: 0, label: 'At the time' },
   { value: 5, label: '5 min' },
   { value: 15, label: '15 min' },
   { value: 30, label: '30 min' },

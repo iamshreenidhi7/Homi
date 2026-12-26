@@ -66,6 +66,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,
                                 "/api/v1/auth/signup", "/api/v1/auth/login", "/api/v1/auth/refresh",
                                 "/api/v1/auth/logout", "/api/v1/auth/password-reset/**").permitAll()
+                        // Called by Amazon: authenticated by its signature and by the client secret (ADR 0035)
+                        .requestMatchers(HttpMethod.POST, ApiPaths.ALEXA_WEBHOOK, ApiPaths.ALEXA_TOKEN).permitAll()
                         .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
                         .requestMatchers("/api/v1/openapi.json", "/api/v1/openapi.json/**",
                                 "/api/v1/swagger-ui.html", "/api/v1/swagger-ui/**").permitAll()

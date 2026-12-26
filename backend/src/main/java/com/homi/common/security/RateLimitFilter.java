@@ -63,6 +63,11 @@ class RateLimitFilter extends OncePerRequestFilter {
         if (post && path.equals("/auth/refresh")) {
             return new Limit("refresh:" + ip, 30, MINUTE);
         }
+        if (post && (ApiPaths.path(request).equals(ApiPaths.ALEXA_WEBHOOK)
+                || ApiPaths.path(request).equals(ApiPaths.ALEXA_TOKEN))) {
+            // Many users share Amazon's addresses (API.md §12.1)
+            return new Limit("alexa:" + ip, 300, MINUTE);
+        }
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (!(authentication instanceof HomiAuthentication homi)) {
             return new Limit("anonymous:" + ip, 60, MINUTE);

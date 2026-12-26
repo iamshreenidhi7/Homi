@@ -62,3 +62,12 @@ services:
         value: "false"
       - key: AI_API_KEY
         sync: false
+      # Optional: Alexa skill (ADR 0035, docs/alexa/README.md). Off until all four are set.
+      - key: ALEXA_SKILL_ID
+        sync: false
+      - key: ALEXA_CLIENT_ID
+        sync: false
+      - key: ALEXA_CLIENT_SECRET
+        sync: false
+      - key: ALEXA_REDIRECT_URIS
+        sync: false

@@ -21,6 +21,7 @@ export const QUERY_ROOTS = {
   briefing: 'briefing',
   notifications: 'notifications',
   settings: 'settings',
+  voice: 'voice',
 } as const;
 
 /** Which caches a linked change in a module affects. */

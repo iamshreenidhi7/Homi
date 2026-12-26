@@ -1,0 +1,828 @@
+{
+  "interactionModel": {
+    "languageModel": {
+      "invocationName": "my homi",
+      "intents": [
+        {
+          "name": "AddReminderIntent",
+          "slots": [
+            {
+              "name": "task",
+              "type": "HOMI_TASK",
+              "samples": [
+                "{task}",
+                "remind me to {task}",
+                "to {task}"
+              ]
+            },
+            {
+              "name": "date",
+              "type": "AMAZON.DATE",
+              "samples": [
+                "{date}",
+                "on {date}",
+                "{date} at {time}"
+              ]
+            },
+            {
+              "name": "time",
+              "type": "AMAZON.TIME",
+              "samples": [
+                "{time}",
+                "at {time}",
+                "{time} {date}",
+                "at {time} {date}"
+              ]
+            }
+          ],
+          "samples": [
+            "set a reminder",
+            "add a reminder",
+            "create a reminder",
+            "remind me",
+            "set a reminder for {date}",
+            "set a reminder for {date} at {time}",
+            "set a reminder at {time}",
+            "remind me to {task}",
+            "remind me to {task} at {time}",
+            "remind me to {task} {date}",
+            "remind me to {task} on {date}",
+            "remind me to {task} {date} at {time}",
+            "remind me to {task} on {date} at {time}",
+            "remind me to {task} at {time} {date}",
+            "remind me to {task} at {time} on {date}",
+            "remind me {date} to {task}",
+            "remind me at {time} to {task}",
+            "remind me {date} at {time} to {task}",
+            "remind me at {time} {date} to {task}",
+            "remind me about {task} {date} at {time}",
+            "remind me about {task} at {time}",
+            "set a reminder to {task}",
+            "set a reminder to {task} at {time}",
+            "set a reminder to {task} {date} at {time}",
+            "add a reminder to {task} {date} at {time}"
+          ]
+        },
+        {
+          "name": "AddShoppingItemIntent",
+          "slots": [
+            {
+              "name": "item",
+              "type": "HOMI_ITEM",
+              "samples": [
+                "{item}",
+                "add {item}",
+                "we need {item}"
+              ]
+            }
+          ],
+          "samples": [
+            "add to the shopping list",
+            "add something to the shopping list",
+            "add {item} to the shopping list",
+            "add {item} to my shopping list",
+            "add {item} to our shopping list",
+            "add {item} to the list",
+            "put {item} on the shopping list",
+            "put {item} on my shopping list",
+            "put {item} on the list",
+            "we need to buy {item}",
+            "we are out of {item}",
+            "buy {item}"
+          ]
+        },
+        {
+          "name": "TodaysTasksIntent",
+          "slots": [],
+          "samples": [
+            "what do i need to do today",
+            "what i need to do today",
+            "what do i have to do today",
+            "what i have to do today",
+            "what are my tasks",
+            "what are my tasks today",
+            "what are my tasks for today",
+            "what's on my list today",
+            "what's left to do today",
+            "what is left to do today",
+            "read my tasks",
+            "read today's tasks",
+            "for my tasks",
+            "for today's tasks",
+            "do i have anything to do today"
+          ]
+        },
+        {
+          "name": "AMAZON.HelpIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.StopIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.CancelIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.NavigateHomeIntent",
+          "samples": []
+        },
+        {
+          "name": "AMAZON.FallbackIntent",
+          "samples": []
+        }
+      ],
+      "types": [
+        {
+          "name": "HOMI_TASK",
+          "values": [
+            {
+              "name": {
+                "value": "pay rent"
+              }
+            },
+            {
+              "name": {
+                "value": "pay the electricity bill"
+              }
+            },
+            {
+              "name": {
+                "value": "pay the water bill"
+              }
+            },
+            {
+              "name": {
+                "value": "call mum"
+              }
+            },
+            {
+              "name": {
+                "value": "call dad"
+              }
+            },
+            {
+              "name": {
+                "value": "call the plumber"
+              }
+            },
+            {
+              "name": {
+                "value": "call the bank"
+              }
+            },
+            {
+              "name": {
+                "value": "water the plants"
+              }
+            },
+            {
+              "name": {
+                "value": "take out the trash"
+              }
+            },
+            {
+              "name": {
+                "value": "take out the garbage"
+              }
+            },
+            {
+              "name": {
+                "value": "take my medicine"
+              }
+            },
+            {
+              "name": {
+                "value": "give the dog his tablet"
+              }
+            },
+            {
+              "name": {
+                "value": "feed the cat"
+              }
+            },
+            {
+              "name": {
+                "value": "walk the dog"
+              }
+            },
+            {
+              "name": {
+                "value": "do the laundry"
+              }
+            },
+            {
+              "name": {
+                "value": "hang up the washing"
+              }
+            },
+            {
+              "name": {
+                "value": "iron my shirt"
+              }
+            },
+            {
+              "name": {
+                "value": "clean the kitchen"
+              }
+            },
+            {
+              "name": {
+                "value": "clean the bathroom"
+              }
+            },
+            {
+              "name": {
+                "value": "clean the fridge"
+              }
+            },
+            {
+              "name": {
+                "value": "change the bed sheets"
+              }
+            },
+            {
+              "name": {
+                "value": "book a doctor's appointment"
+              }
+            },
+            {
+              "name": {
+                "value": "go to the dentist"
+              }
+            },
+            {
+              "name": {
+                "value": "pick up the kids from school"
+              }
+            },
+            {
+              "name": {
+                "value": "pick up the parcel"
+              }
+            },
+            {
+              "name": {
+                "value": "pick up the dry cleaning"
+              }
+            },
+            {
+              "name": {
+                "value": "drop off the package"
+              }
+            },
+            {
+              "name": {
+                "value": "buy a birthday present for my sister"
+              }
+            },
+            {
+              "name": {
+                "value": "buy vegetables"
+              }
+            },
+            {
+              "name": {
+                "value": "order groceries"
+              }
+            },
+            {
+              "name": {
+                "value": "order a gas cylinder"
+              }
+            },
+            {
+              "name": {
+                "value": "cook dinner"
+              }
+            },
+            {
+              "name": {
+                "value": "defrost the chicken"
+              }
+            },
+            {
+              "name": {
+                "value": "soak the beans"
+              }
+            },
+            {
+              "name": {
+                "value": "turn off the oven"
+              }
+            },
+            {
+              "name": {
+                "value": "charge my laptop"
+              }
+            },
+            {
+              "name": {
+                "value": "submit the assignment"
+              }
+            },
+            {
+              "name": {
+                "value": "finish the report"
+              }
+            },
+            {
+              "name": {
+                "value": "send the email to the landlord"
+              }
+            },
+            {
+              "name": {
+                "value": "reply to the school"
+              }
+            },
+            {
+              "name": {
+                "value": "study for the exam"
+              }
+            },
+            {
+              "name": {
+                "value": "go to the gym"
+              }
+            },
+            {
+              "name": {
+                "value": "go for a run"
+              }
+            },
+            {
+              "name": {
+                "value": "renew the car insurance"
+              }
+            },
+            {
+              "name": {
+                "value": "service the car"
+              }
+            },
+            {
+              "name": {
+                "value": "check the tyre pressure"
+              }
+            },
+            {
+              "name": {
+                "value": "clean the AC filter"
+              }
+            },
+            {
+              "name": {
+                "value": "change the water filter"
+              }
+            },
+            {
+              "name": {
+                "value": "lock the back door"
+              }
+            },
+            {
+              "name": {
+                "value": "meeting with the team"
+              }
+            },
+            {
+              "name": {
+                "value": "parents' evening"
+              }
+            },
+            {
+              "name": {
+                "value": "wish grandma happy birthday"
+              }
+            }
+          ]
+        },
+        {
+          "name": "HOMI_ITEM",
+          "values": [
+            {
+              "name": {
+                "value": "milk"
+              }
+            },
+            {
+              "name": {
+                "value": "bread"
+              }
+            },
+            {
+              "name": {
+                "value": "brown bread"
+              }
+            },
+            {
+              "name": {
+                "value": "eggs"
+              }
+            },
+            {
+              "name": {
+                "value": "butter"
+              }
+            },
+            {
+              "name": {
+                "value": "cheese"
+              }
+            },
+            {
+              "name": {
+                "value": "paneer"
+              }
+            },
+            {
+              "name": {
+                "value": "curd"
+              }
+            },
+            {
+              "name": {
+                "value": "yogurt"
+              }
+            },
+            {
+              "name": {
+                "value": "rice"
+              }
+            },
+            {
+              "name": {
+                "value": "basmati rice"
+              }
+            },
+            {
+              "name": {
+                "value": "wheat flour"
+              }
+            },
+            {
+              "name": {
+                "value": "sugar"
+              }
+            },
+            {
+              "name": {
+                "value": "salt"
+              }
+            },
+            {
+              "name": {
+                "value": "tea"
+              }
+            },
+            {
+              "name": {
+                "value": "green tea"
+              }
+            },
+            {
+              "name": {
+                "value": "coffee"
+              }
+            },
+            {
+              "name": {
+                "value": "cooking oil"
+              }
+            },
+            {
+              "name": {
+                "value": "olive oil"
+              }
+            },
+            {
+              "name": {
+                "value": "ghee"
+              }
+            },
+            {
+              "name": {
+                "value": "tomatoes"
+              }
+            },
+            {
+              "name": {
+                "value": "potatoes"
+              }
+            },
+            {
+              "name": {
+                "value": "onions"
+              }
+            },
+            {
+              "name": {
+                "value": "garlic"
+              }
+            },
+            {
+              "name": {
+                "value": "ginger"
+              }
+            },
+            {
+              "name": {
+                "value": "spinach"
+              }
+            },
+            {
+              "name": {
+                "value": "carrots"
+              }
+            },
+            {
+              "name": {
+                "value": "cauliflower"
+              }
+            },
+            {
+              "name": {
+                "value": "green chillies"
+              }
+            },
+            {
+              "name": {
+                "value": "coriander leaves"
+              }
+            },
+            {
+              "name": {
+                "value": "lemons"
+              }
+            },
+            {
+              "name": {
+                "value": "bananas"
+              }
+            },
+            {
+              "name": {
+                "value": "apples"
+              }
+            },
+            {
+              "name": {
+                "value": "oranges"
+              }
+            },
+            {
+              "name": {
+                "value": "mangoes"
+              }
+            },
+            {
+              "name": {
+                "value": "chicken"
+              }
+            },
+            {
+              "name": {
+                "value": "fish"
+              }
+            },
+            {
+              "name": {
+                "value": "lentils"
+              }
+            },
+            {
+              "name": {
+                "value": "chickpeas"
+              }
+            },
+            {
+              "name": {
+                "value": "kidney beans"
+              }
+            },
+            {
+              "name": {
+                "value": "pasta"
+              }
+            },
+            {
+              "name": {
+                "value": "noodles"
+              }
+            },
+            {
+              "name": {
+                "value": "breakfast cereal"
+              }
+            },
+            {
+              "name": {
+                "value": "oats"
+              }
+            },
+            {
+              "name": {
+                "value": "biscuits"
+              }
+            },
+            {
+              "name": {
+                "value": "chocolate"
+              }
+            },
+            {
+              "name": {
+                "value": "ice cream"
+              }
+            },
+            {
+              "name": {
+                "value": "orange juice"
+              }
+            },
+            {
+              "name": {
+                "value": "tomato ketchup"
+              }
+            },
+            {
+              "name": {
+                "value": "turmeric powder"
+              }
+            },
+            {
+              "name": {
+                "value": "red chilli powder"
+              }
+            },
+            {
+              "name": {
+                "value": "cumin seeds"
+              }
+            },
+            {
+              "name": {
+                "value": "dog food"
+              }
+            },
+            {
+              "name": {
+                "value": "cat food"
+              }
+            },
+            {
+              "name": {
+                "value": "dish soap"
+              }
+            },
+            {
+              "name": {
+                "value": "laundry detergent"
+              }
+            },
+            {
+              "name": {
+                "value": "toilet paper"
+              }
+            },
+            {
+              "name": {
+                "value": "kitchen towels"
+              }
+            },
+            {
+              "name": {
+                "value": "bin bags"
+              }
+            },
+            {
+              "name": {
+                "value": "shampoo"
+              }
+            },
+            {
+              "name": {
+                "value": "toothpaste"
+              }
+            },
+            {
+              "name": {
+                "value": "hand soap"
+              }
+            },
+            {
+              "name": {
+                "value": "light bulbs"
+              }
+            },
+            {
+              "name": {
+                "value": "batteries"
+              }
+            },
+            {
+              "name": {
+                "value": "birthday candles"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "dialog": {
+      "delegationStrategy": "SKILL_RESPONSE",
+      "intents": [
+        {
+          "name": "AddReminderIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "task",
+              "type": "HOMI_TASK",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.task"
+              }
+            },
+            {
+              "name": "date",
+              "type": "AMAZON.DATE",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.date"
+              }
+            },
+            {
+              "name": "time",
+              "type": "AMAZON.TIME",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.time"
+              }
+            }
+          ]
+        },
+        {
+          "name": "AddShoppingItemIntent",
+          "confirmationRequired": false,
+          "prompts": {},
+          "slots": [
+            {
+              "name": "item",
+              "type": "HOMI_ITEM",
+              "confirmationRequired": false,
+              "elicitationRequired": true,
+              "prompts": {
+                "elicitation": "Elicit.item"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    "prompts": [
+      {
+        "id": "Elicit.task",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "What should I remind you about?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.date",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "Which day should I remind you?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.time",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "What time should I remind you?"
+          }
+        ]
+      },
+      {
+        "id": "Elicit.item",
+        "variations": [
+          {
+            "type": "PlainText",
+            "value": "What should I add to your shopping list?"
+          }
+        ]
+      }
+    ]
+  }
+}

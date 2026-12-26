@@ -437,7 +437,7 @@ Endpoints that can trigger intelligence rules (Section 9.3) return an `ActionRes
 | `dueDate` | local date | ✓ | — |
 | `dueTime` | local time | ✓ | Requires `dueDate` |
 | `priority` | `priority` | ✓ | Default `MEDIUM` |
-| `reminderOffsetMinutes` | integer or null | ✓ | 5, 15, 30, 60; requires `dueTime`. Default 15 when `dueTime` is set (US-15) |
+| `reminderOffsetMinutes` | integer or null | ✓ | 0 (at the due time), 5, 15, 30, 60; requires `dueTime`. Default 15 when `dueTime` is set (US-15) |
 | `recurrence` | `Recurrence` | ✓ | Requires `dueDate` unless `NONE` |
 | `status` | `PENDING`, `DONE`, `SKIPPED` | | Changed only via complete/reopen |
 | `completedAt` | instant | | — |
@@ -761,7 +761,17 @@ All wardrobe endpoints are **SELF**: users only ever see and change their own it
 | POST | `/push-subscriptions` | USER | Register this browser for push (US-73) | `fcmToken` (1–4096), `userAgent` (≤ 200, optional) | `201` (new) or `200` (already registered) `{ id }` | If the token is registered to another user, it moves to the current user (shared device) |
 | POST | `/push-subscriptions/unregister` | USER | Stop push on this browser (logout, permission revoked) | `fcmToken` | `204` | POST with a body so the token never appears in a URL or log |
 
-### 8.13 Platform
+### 8.13 Voice (ADR 0035)
+
+| Method | Path | Auth | Purpose | Request / query | Response | Notes |
+|---|---|---|---|---|---|---|
+| GET | `/voice/alexa` | USER | Alexa link status (S32) | — | `200 { available, linked, linkedAt }` | `available` is false until the `ALEXA_*` variables are set |
+| POST | `/voice/alexa/authorization` | USER | Agree to link Alexa (`/link-alexa`) | `clientId`, `redirectUri`, `state` | `200 { redirectUrl }` | Issues a single-use code, valid 5 minutes. `400` unless the client ID and redirect URI match the configuration exactly |
+| DELETE | `/voice/alexa` | USER | Unlink every Alexa account | — | `204` | Ends all voice tokens |
+| POST | `/voice/alexa/token` | PUBLIC | OAuth 2.0 token endpoint, called by Amazon | Form: `grant_type` = `authorization_code` (`code`, `redirect_uri`) or `refresh_token` (`refresh_token`). Client ID and secret as HTTP Basic or in the form | `200 { access_token, token_type, expires_in, refresh_token }` | Errors follow RFC 6749 (`{ error }`), not Problem Details. RL. Not in the OpenAPI document |
+| POST | `/webhooks/alexa` | PUBLIC | Alexa skill requests | Alexa Skills Kit JSON | Alexa Skills Kit JSON | Section 11.3. RL. Not in the OpenAPI document |
+
+### 8.14 Platform
 
 | Method | Path | Auth | Purpose | Response |
 |---|---|---|---|---|
@@ -782,12 +792,12 @@ Modules communicate only through public service interfaces and domain events (AR
 |---|---|---|---|
 | household | `HouseholdDirectory` | Get household (timezone, settings, disabled rules); list member IDs and names; check membership; get pantry staples | All modules |
 | household | `HouseholdRuleSettings` | Replace the household's disabled rules | intelligence (`PUT /household/rules`) |
-| pantry | `PantryQueryService` | Stock per ingredient in a given unit; items expiring within N days; low-stock items | recipes, intelligence |
+| pantry | `PantryQueryService` | Stock per ingredient in a given unit; items expiring within N days; low-stock items; the ingredient catalogue | recipes, intelligence, voice |
 | pantry | `PantryCommandService` | Deduct quantity (earliest expiry first); add stock (with batch merge); restore a previous batch state (undo) | intelligence (R5, R9, undo) |
 | recipes | `RecipeQueryService` | Top recipe for a meal type; recipes using an ingredient | intelligence (briefing, R6) |
-| shopping | `ShoppingCommandService` | Add or merge item with source and `sourceKey`; remove a meal plan's contributions; count open items | intelligence (R1, R2), recipes (cancel) |
-| tasks | `TaskCommandService` | Create rule task with `sourceKey` and reminder; delete task by meal plan. Suggested reminders (R7, R10) are created by the client with `POST /tasks` | intelligence (R3, undo), recipes (cancel meal) |
-| tasks | `TaskQueryService` | Overdue, due-soon and next-unlocked-step tasks for a user; the user's cooking task per meal plan | intelligence (What's Next, briefing), recipes |
+| shopping | `ShoppingCommandService` | Add or merge item with source and `sourceKey`; remove a meal plan's contributions; count open items | intelligence (R1, R2), recipes (cancel), voice |
+| tasks | `TaskCommandService` | Create rule task with `sourceKey` and reminder; create a task the user asked for by voice, with a reminder at the due time; delete task by meal plan. Suggested reminders (R7, R10) are created by the client with `POST /tasks` | intelligence (R3, undo), recipes (cancel meal), voice |
+| tasks | `TaskQueryService` | Overdue, due-soon and next-unlocked-step tasks for a user; the user's cooking task per meal plan | intelligence (What's Next, briefing), recipes, voice |
 | homecare | `ChoreQueryService` | Today's, overdue and yesterday-missed occurrences for a user | intelligence |
 | wardrobe | `OutfitQueryService` | Today's best suggestion for a user (College/Office on weekdays, Casual at weekends) | intelligence (briefing) |
 | wardrobe | `OutfitCommandService` | Undo a "Wear today" (remove the wear, restore last-worn dates) | intelligence (undo) |
@@ -818,6 +828,7 @@ Rules:
 | `ChoreMissed` | homecare (daily job) | householdId, occurrenceId, choreId, assigneeUserId | After commit |
 | `ShoppingCompleted` | shopping | householdId, userId, items (ingredientId, quantity, expiryDate), actionBatchId | In transaction |
 | `OutfitSelected` | wardrobe | householdId, userId, outfitId, wornOn | After commit |
+| `PasswordChanged` | accounts | userId | In transaction (voice unlinks Alexa) |
 | `MemberJoined` / `MemberRemoved` | household | householdId, userId | After commit; personal-data cleanup on `MemberRemoved` listens in transaction (DATABASE.md §5.1) |
 | `HouseholdTimezoneChanged` | household | householdId | In transaction (tasks and homecare recompute reminder instants; devices recompute schedule runs) |
 
@@ -947,9 +958,9 @@ Rules (ARCHITECTURE.md §12.2): drafts are **never saved automatically**; the us
 
 ## 11. Webhooks and Verification
 
-### 11.1 MVP: no inbound webhooks
+### 11.1 Inbound webhooks
 
-HOMI receives **no webhooks** in the MVP:
+The only webhook is the Alexa skill (Section 11.3), which is off unless configured. Other providers need none:
 
 | Provider | Why no webhook is needed |
 |---|---|
@@ -959,7 +970,7 @@ HOMI receives **no webhooks** in the MVP:
 
 No outbound webhooks are offered to third parties either.
 
-Because there are no webhook endpoints, there is no unauthenticated write surface other than sign up, login, refresh and password reset, which are rate-limited (Section 12).
+The unauthenticated write surface is sign up, login, refresh, password reset and the two Alexa endpoints, which are rate-limited (Section 12).
 
 ### 11.2 Rules for any future webhook
 
@@ -979,15 +990,16 @@ If a webhook is added later (for example Cloudinary asynchronous moderation, or 
 | Rate limit | 60 requests per minute per provider path |
 | Logging | Log event type, ID and outcome; never the full payload |
 
-### 11.3 Future voice integration (Alexa, on hold)
+### 11.3 Alexa (ADR 0035)
 
-When voice is approved, Alexa skill requests are a special kind of inbound request. The future `voice` module must:
+`POST /webhooks/alexa` receives the skill's requests. The `voice` module:
 
-- verify Amazon's request signature and signing-certificate chain, the request timestamp (within 150 seconds) and the skill ID, exactly as required by the Alexa Skills Kit;
-- identify the HOMI user through Alexa account linking (OAuth), never from data in the request alone;
-- call only read endpoints' service layer equivalents (`/whats-next`, today's tasks, low-stock items) in the MVP of voice.
+- verifies Amazon's request signature and signing-certificate chain, the request timestamp (within 150 seconds) and the skill ID, exactly as required by the Alexa Skills Kit. Failures return `400`, as Amazon requires, instead of the `401` of Section 11.2;
+- identifies the HOMI user only through the account-linking access token, never from other data in the request;
+- answers three commands: add a reminder, add to the shopping list, and read today's tasks. It cannot edit or delete anything;
+- uses `ALEXA:{requestId}` as the source key of what it creates, so a repeated request has no extra effect.
 
-No work is required for this now (ARCHITECTURE.md §10.7).
+A request without a valid link gets Alexa's "link account" card. Setup and the interaction model are in [`alexa/`](alexa/README.md).
 
 ---
 
@@ -1010,6 +1022,7 @@ Implemented in-memory per instance (ARCHITECTURE.md §15.3). Limits are sliding 
 | AI recipe ideas | User | 20 per day | `POST /recipes/ideas` |
 | Clothes from photos | User | 60 per hour | `POST /wardrobe/items/from-photo` |
 | General API | User | 300 per minute | All other authenticated endpoints |
+| Alexa | Client IP | 300 per minute | `/webhooks/alexa`, `/voice/alexa/token` (many users share Amazon's addresses) |
 | Unauthenticated other | Client IP | 60 per minute | Any other public route under `/api/v1` |
 | AI parsing (future) | User | 20 per day | `/pantry/parse-text` |
 
@@ -1052,6 +1065,7 @@ Never exposed to the browser. Secrets are set in the host's secret store, never 
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_FROM` | | If mail enabled | SMTP settings |
 | `MAIL_PASSWORD` | ✓ | If mail enabled | SMTP password |
 | `AI_ENABLED`, `AI_API_KEY`, `AI_MODEL` | ✓ (key) | Optional | Recipe ideas and clothing photo tagging (ADR 0032). Default off: no recipe ideas, and clothing tags come from the photo's colours. `AI_MODEL` defaults to `claude-opus-5-6` |
+| `ALEXA_SKILL_ID`, `ALEXA_CLIENT_ID`, `ALEXA_CLIENT_SECRET`, `ALEXA_REDIRECT_URIS` | ✓ (secret) | Optional | Alexa skill (ADR 0035, [setup](alexa/README.md)). Voice is off until all four are set. Redirect URIs are comma-separated |
 | `LOG_LEVEL` | | Optional | Default `INFO` |
 
 ### 13.2 Frontend (public, build time)
